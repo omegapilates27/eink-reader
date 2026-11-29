@@ -916,8 +916,8 @@
     <div id="lib-panel-books" style="flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;">
       <div style="padding:12px; border-bottom:1px solid var(--subtle-border); display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0;">
         <label class="eink-btn active" style="flex:1; min-width:210px; cursor:pointer;">
-          <span>📂 Mở tệp EPUB / PDF / TXT</span>
-          <input id="file-input" type="file" accept=".epub,.pdf,.txt,.md,application/epub+zip,application/pdf,text/plain,text/markdown" class="hidden" />
+          <span>📂 Mở tệp EPUB / MOBI / PDF</span>
+          <input id="file-input" type="file" accept=".epub,.mobi,.prc,.azw,.pdf,.txt,.md,application/epub+zip,application/x-mobipocket-ebook,application/pdf,text/plain,text/markdown,*/*" class="hidden" />
         </label>
         <button type="button" id="btn-open-paste" class="eink-btn">Dán văn bản</button>
       </div>
@@ -2226,6 +2226,416 @@
         return chapters.length > 0 ? chapters : [{ title: fallbackTitle || 'Nội dung', html: `<p>${escapeHtml(cleanedRaw)}</p>` }];
       }
 
+      /* ----------------------------------------------------------------------
+         9B. PURE-JS MOBI / PRC / AZW PARSER (PALMDOC LZ77 + HUFFCDIC + EXTH)
+         ---------------------------------------------------------------------- */
+      function decompressPalmDocLz77(bytes) {
+        const out = [];
+        let i = 0;
+        const len = bytes.length;
+        while (i < len) {
+          const byte = bytes[i++];
+          if (byte === 0x00) {
+            out.push(0x00);
+          } else if (byte >= 0x01 && byte <= 0x08) {
+            for (let k = 0; k < byte && i < len; k++) {
+              out.push(bytes[i++]);
+            }
+          } else if (byte >= 0x09 && byte <= 0x7f) {
+            out.push(byte);
+          } else if (byte >= 0x80 && byte <= 0xbf) {
+            if (i >= len) break;
+            const next = bytes[i++];
+            const combined = ((byte << 8) | next) & 0x3fff;
+            const distance = combined >> 3;
+            const copyLen = (combined & 0x07) + 3;
+            if (distance > 0 && distance <= out.length) {
+              for (let k = 0; k < copyLen; k++) {
+                out.push(out[out.length - distance]);
+              }
+            }
+          } else {
+            out.push(0x20);
+            out.push(byte ^ 0x80);
+          }
+        }
+        return new Uint8Array(out);
+      }
+
+      function createHuffCdicDecoder(records, huffIndex, huffCount) {
+        if (!huffIndex || huffCount < 2 || huffIndex + huffCount > records.length) return null;
+        const huffRec = records[huffIndex];
+        if (huffRec.length < 24) return null;
+        const hView = new DataView(huffRec.buffer, huffRec.byteOffset, huffRec.byteLength);
+        if (String.fromCharCode(...huffRec.slice(0, 4)) !== 'HUFF') return null;
+
+        const cacheOffset = hView.getUint32(16, false);
+        const baseOffset = hView.getUint32(20, false);
+        if (cacheOffset + 1024 > huffRec.length || baseOffset + 256 > huffRec.length) return null;
+
+        const dict1 = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          dict1[i] = hView.getUint32(cacheOffset + i * 4, false);
+        }
+        const dict2 = new Uint32Array(64);
+        for (let i = 0; i < 64; i++) {
+          dict2[i] = hView.getUint32(baseOffset + i * 4, false);
+        }
+
+        const slices = [];
+        for (let c = 1; c < huffCount; c++) {
+          const cdic = records[huffIndex + c];
+          if (cdic.length < 32 || String.fromCharCode(...cdic.slice(0, 4)) !== 'CDIC') continue;
+          const cView = new DataView(cdic.buffer, cdic.byteOffset, cdic.byteLength);
+          const phrases = cView.getUint32(12, false);
+          const bits = cView.getUint32(16, false);
+          const n = Math.min(phrases, 1 << bits);
+          for (let j = 0; j < n; j++) {
+            const offPos = 32 + j * 2;
+            if (offPos + 2 > cdic.length) break;
+            const entryOff = 32 + cView.getUint16(offPos, false);
+            if (entryOff + 2 > cdic.length) continue;
+            const lenAndFlag = cView.getUint16(entryOff, false);
+            const sliceLen = lenAndFlag & 0x7fff;
+            const flag = (lenAndFlag & 0x8000) !== 0;
+            if (entryOff + 2 + sliceLen <= cdic.length) {
+              slices.push({ data: cdic.slice(entryOff + 2, entryOff + 2 + sliceLen), flag });
+            }
+          }
+        }
+        if (!slices.length) return null;
+
+        const memo = new Map();
+        function unpack(sliceIdx, depth = 0) {
+          if (depth > 24 || sliceIdx < 0 || sliceIdx >= slices.length) return new Uint8Array(0);
+          if (memo.has(sliceIdx)) return memo.get(sliceIdx);
+          const entry = slices[sliceIdx];
+          if (entry.flag) {
+            memo.set(sliceIdx, entry.data);
+            return entry.data;
+          }
+          const decoded = decodeBits(entry.data, 0, entry.data.length * 8, depth + 1);
+          memo.set(sliceIdx, decoded);
+          return decoded;
+        }
+
+        function decodeBits(buf, bitPos, totalBits, depth = 0) {
+          const out = [];
+          const padded = new Uint8Array(buf.length + 8);
+          padded.set(buf);
+          const pView = new DataView(padded.buffer);
+
+          while (bitPos < totalBits) {
+            const byteIdx = bitPos >> 3;
+            const bitShift = bitPos & 7;
+            const dw = (pView.getUint32(byteIdx, false) << bitShift) | (padded[byteIdx + 4] >> (8 - bitShift));
+            const top8 = dw >>> 24;
+            let v = dict1[top8];
+            let codeLen = v & 0x1f;
+            const isTerm = (v & 0x80) !== 0;
+            let maxCode = v >>> 8;
+
+            if (!isTerm) {
+              while (codeLen < 32 && (dw >>> (32 - codeLen)) < (dict2[(codeLen - 1) * 2] >>> (32 - codeLen))) {
+                codeLen++;
+              }
+              maxCode = dict2[(codeLen - 1) * 2 + 1];
+            }
+
+            if (codeLen === 0 || bitPos + codeLen > totalBits) break;
+            const code = dw >>> (32 - codeLen);
+            const sliceIdx = (maxCode - code) >>> 0;
+            bitPos += codeLen;
+
+            const chunk = unpack(sliceIdx, depth);
+            for (let k = 0; k < chunk.length; k++) out.push(chunk[k]);
+          }
+          return new Uint8Array(out);
+        }
+
+        return (recordBytes) => decodeBits(recordBytes, 0, recordBytes.length * 8, 0);
+      }
+
+      function stripTrailingExtraBytes(bytes, extraFlags) {
+        let end = bytes.length;
+        if (!extraFlags || end === 0) return bytes;
+        for (let bit = 15; bit >= 1; bit--) {
+          if ((extraFlags & (1 << bit)) !== 0 && end > 0) {
+            let size = 0;
+            let pos = end - 1;
+            let shift = 0;
+            while (pos >= 0 && shift < 28) {
+              const b = bytes[pos--];
+              size |= (b & 0x7f) << shift;
+              shift += 7;
+              if ((b & 0x80) !== 0) break;
+            }
+            if (size > 0 && size <= end) end -= size;
+          }
+        }
+        if ((extraFlags & 1) !== 0 && end > 0) {
+          const trailSize = (bytes[end - 1] & 0x03) + 1;
+          if (trailSize <= end) end -= trailSize;
+        }
+        return bytes.subarray(0, Math.max(0, end));
+      }
+
+      function decodeMobiBytes(uint8Array, textEncoding) {
+        if (textEncoding === 1252) {
+          try {
+            return new TextDecoder('windows-1252').decode(uint8Array);
+          } catch (_) {
+            let str = '';
+            for (let i = 0; i < uint8Array.length; i++) str += String.fromCharCode(uint8Array[i]);
+            return str;
+          }
+        }
+        try {
+          return new TextDecoder('utf-8', { fatal: false }).decode(uint8Array);
+        } catch (_) {
+          return new TextDecoder().decode(uint8Array);
+        }
+      }
+
+      function parseMobiFile(arrayBuffer, fileName) {
+        const buffer = new Uint8Array(arrayBuffer);
+        if (buffer.length < 96) throw new Error('Tệp MOBI/PRC không hợp lệ hoặc quá ngắn.');
+        const view = new DataView(arrayBuffer);
+
+        const pdbNameRaw = buffer.slice(0, 32);
+        const nullPos = pdbNameRaw.indexOf(0);
+        const pdbTitle = decodeMobiBytes(nullPos >= 0 ? pdbNameRaw.slice(0, nullPos) : pdbNameRaw, 65001)
+          .replace(/_/g, ' ')
+          .trim();
+
+        const numRecords = view.getUint16(76, false);
+        if (numRecords < 2 || 78 + numRecords * 8 > buffer.length) {
+          throw new Error('Không đọc được bảng dữ liệu PDB của tệp MOBI.');
+        }
+
+        const recordOffsets = [];
+        for (let i = 0; i < numRecords; i++) {
+          recordOffsets.push(view.getUint32(78 + i * 8, false));
+        }
+        const records = [];
+        for (let i = 0; i < numRecords; i++) {
+          const start = recordOffsets[i];
+          const end = i + 1 < numRecords ? recordOffsets[i + 1] : buffer.length;
+          if (start >= buffer.length || end < start) {
+            records.push(new Uint8Array(0));
+          } else {
+            records.push(buffer.subarray(start, Math.min(end, buffer.length)));
+          }
+        }
+
+        const rec0 = records[0];
+        if (rec0.length < 32) throw new Error('Header PalmDOC bị hỏng.');
+        const r0View = new DataView(rec0.buffer, rec0.byteOffset, rec0.byteLength);
+
+        const compression = r0View.getUint16(0, false);
+        const textRecordCount = r0View.getUint16(8, false);
+        const encryptionType = r0View.getUint16(12, false);
+
+        if (encryptionType !== 0) {
+          throw new Error('Tệp MOBI/AZW này có khóa bản quyền DRM nên không thể mở.');
+        }
+
+        let textEncoding = 65001;
+        let mobiHeaderLen = 0;
+        let fullNameOffset = 0;
+        let fullNameLen = 0;
+        let exthFlags = 0;
+        let huffRecIndex = 0;
+        let huffRecCount = 0;
+        let extraDataFlags = 0;
+
+        const magic = rec0.length >= 20 ? String.fromCharCode(...rec0.slice(16, 20)) : '';
+        if (magic === 'MOBI' && rec0.length >= 132) {
+          mobiHeaderLen = r0View.getUint32(20, false);
+          textEncoding = r0View.getUint32(28, false) || 65001;
+          fullNameOffset = r0View.getUint32(84, false);
+          fullNameLen = r0View.getUint32(88, false);
+          if (rec0.length >= 120) {
+            huffRecIndex = r0View.getUint32(112, false);
+            huffRecCount = r0View.getUint32(116, false);
+          }
+          if (rec0.length >= 132) {
+            exthFlags = r0View.getUint32(128, false);
+          }
+          if (mobiHeaderLen >= 228 && rec0.length >= 244) {
+            extraDataFlags = r0View.getUint16(242, false);
+          }
+        }
+
+        let bookTitle = '';
+        let bookAuthor = '';
+
+        if (fullNameOffset > 0 && fullNameLen > 0 && fullNameOffset + fullNameLen <= rec0.length) {
+          bookTitle = decodeMobiBytes(rec0.subarray(fullNameOffset, fullNameOffset + fullNameLen), textEncoding).trim();
+        }
+
+        // Parse EXTH Metadata Header (Author = 100, Updated Title = 503)
+        const exthStart = 16 + mobiHeaderLen;
+        if ((exthFlags & 0x40) !== 0 && mobiHeaderLen > 0 && exthStart + 12 <= rec0.length) {
+          if (String.fromCharCode(...rec0.slice(exthStart, exthStart + 4)) === 'EXTH') {
+            const exthCount = r0View.getUint32(exthStart + 8, false);
+            let ptr = exthStart + 12;
+            for (let e = 0; e < exthCount && ptr + 8 <= rec0.length; e++) {
+              const recType = r0View.getUint32(ptr, false);
+              const recLen = r0View.getUint32(ptr + 4, false);
+              if (recLen < 8 || ptr + recLen > rec0.length) break;
+              const valBytes = rec0.subarray(ptr + 8, ptr + recLen);
+              if (recType === 100 && !bookAuthor) {
+                bookAuthor = decodeMobiBytes(valBytes, textEncoding).trim();
+              } else if (recType === 503) {
+                const updatedTitle = decodeMobiBytes(valBytes, textEncoding).trim();
+                if (updatedTitle) bookTitle = updatedTitle;
+              }
+              ptr += recLen;
+            }
+          }
+        }
+
+        if (!bookTitle) bookTitle = pdbTitle || fileName.replace(/\.(mobi|prc|azw)$/i, '');
+        if (!bookAuthor) bookAuthor = 'Tác giả MOBI';
+
+        const huffDecoder = compression === 17480 ? createHuffCdicDecoder(records, huffRecIndex, huffRecCount) : null;
+        if (compression !== 1 && compression !== 2 && !huffDecoder) {
+          throw new Error(`Định dạng nén MOBI (${compression}) chưa được hỗ trợ.`);
+        }
+
+        const maxTextRec = Math.min(textRecordCount, records.length - 1);
+        const textChunks = [];
+        for (let r = 1; r <= maxTextRec; r++) {
+          let rawRec = records[r];
+          if (!rawRec || rawRec.length === 0) continue;
+          const head4 = rawRec.length >= 4 ? String.fromCharCode(...rawRec.slice(0, 4)) : '';
+          if (head4 === 'FLIS' || head4 === 'FCIS' || head4 === 'SRCS' || head4 === 'INDX') break;
+
+          rawRec = stripTrailingExtraBytes(rawRec, extraDataFlags);
+          let decompressed;
+          if (compression === 1) {
+            decompressed = rawRec;
+          } else if (compression === 2) {
+            decompressed = decompressPalmDocLz77(rawRec);
+          } else {
+            decompressed = huffDecoder(rawRec);
+          }
+          textChunks.push(decodeMobiBytes(decompressed, textEncoding));
+        }
+
+        let rawMarkup = textChunks.join('');
+        if (!rawMarkup || rawMarkup.trim().length < 10) {
+          throw new Error('Không trích xuất được nội dung văn bản từ tệp MOBI này.');
+        }
+
+        // Normalize Mobipocket proprietary tags (<mbp:pagebreak>, filepos, etc.)
+        rawMarkup = rawMarkup
+          .replace(/<mbp:pagebreak\b[^>]*\/?>/gi, '<hr class="mbp-pagebreak" />')
+          .replace(/<\/?mbp:[^>]+>/gi, '')
+          .replace(/<guide>[\s\S]*?<\/guide>/gi, '')
+          .replace(/<head>[\s\S]*?<\/head>/gi, '');
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(`<div>${rawMarkup}</div>`, 'text/html');
+        const root = doc.body.firstElementChild || doc.body;
+        root.querySelectorAll('script, style, link, img, svg, meta').forEach(n => n.remove());
+
+        if (state.settings.autoRepairVietnamese) {
+          bookTitle = fixVietnameseText(bookTitle);
+          bookAuthor = fixVietnameseText(bookAuthor);
+          const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+          const nodes = [];
+          let cur;
+          while ((cur = walker.nextNode())) nodes.push(cur);
+          nodes.forEach(n => { n.nodeValue = fixVietnameseText(n.nodeValue); });
+        }
+
+        // Split into chapters via <hr class="mbp-pagebreak"> or <h1>/<h2> headings
+        const chapters = [];
+        let bucket = [];
+        let currentChapTitle = '';
+        const chapterHeadingRegex = /^(chương\s+\d+.*|phần\s+\d+.*|hồi\s+\d+.*|quyển\s+\d+.*|chapter\s+\d+.*)$/i;
+
+        function commitBucket() {
+          const htmlJoined = bucket.join('').trim();
+          const plainCheck = htmlJoined.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
+          if (plainCheck.length < 15) {
+            bucket = [];
+            return;
+          }
+          const title = (currentChapTitle || `Chương ${chapters.length + 1}`).slice(0, 90);
+          chapters.push({
+            title,
+            html: htmlJoined.match(/^<h[1-3]\b/i) ? htmlJoined : `<h1>${escapeHtml(title)}</h1>${htmlJoined}`
+          });
+          bucket = [];
+          currentChapTitle = '';
+        }
+
+        const childNodes = Array.from(root.childNodes);
+        for (const node of childNodes) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const txt = node.nodeValue.trim();
+            if (txt) bucket.push(`<p>${escapeHtml(txt)}</p>`);
+            continue;
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) continue;
+          const tag = node.tagName.toLowerCase();
+
+          if (tag === 'hr' && node.classList.contains('mbp-pagebreak')) {
+            if (bucket.length > 0) commitBucket();
+            continue;
+          }
+
+          const txt = node.textContent.replace(/\s+/g, ' ').trim();
+          if (!txt) continue;
+
+          const isMajorHeading = (tag === 'h1' || tag === 'h2' || (tag === 'h3' && chapterHeadingRegex.test(txt))) && txt.length < 110;
+          if (isMajorHeading) {
+            if (bucket.length > 0) commitBucket();
+            currentChapTitle = txt;
+            bucket.push(`<h1>${escapeHtml(txt)}</h1>`);
+          } else if (tag === 'h3' || tag === 'h4') {
+            bucket.push(`<h3>${escapeHtml(txt)}</h3>`);
+          } else if (tag === 'blockquote') {
+            bucket.push(`<blockquote>${escapeHtml(txt)}</blockquote>`);
+          } else if (tag === 'p' || tag === 'div' || tag === 'li') {
+            if (!currentChapTitle && chapterHeadingRegex.test(txt) && txt.length < 95) {
+              if (bucket.length > 0) commitBucket();
+              currentChapTitle = txt;
+              bucket.push(`<h1>${escapeHtml(txt)}</h1>`);
+            } else {
+              bucket.push(`<p>${escapeHtml(txt)}</p>`);
+            }
+          }
+        }
+        if (bucket.length > 0) commitBucket();
+
+        if (chapters.length === 0) {
+          const fallbackChapters = parsePlainTextToChapters(root.textContent || '', bookTitle);
+          return {
+            id: 'mobi-' + Date.now(),
+            format: 'mobi',
+            addedAt: Date.now(),
+            title: bookTitle,
+            author: bookAuthor,
+            builtin: false,
+            chapters: fallbackChapters
+          };
+        }
+
+        return {
+          id: 'mobi-' + Date.now(),
+          format: 'mobi',
+          addedAt: Date.now(),
+          title: bookTitle,
+          author: bookAuthor,
+          builtin: false,
+          chapters
+        };
+      }
+
       async function parseEpubFile(arrayBuffer, fileName) {
         const JSZip = await ensureJSZip();
         const zip = await JSZip.loadAsync(arrayBuffer);
@@ -2391,6 +2801,8 @@
             newBook = await parsePdfFile(rawPdfBuffer, name);
           } else if (lower.endsWith('.epub')) {
             newBook = await parseEpubFile(await file.arrayBuffer(), name);
+          } else if (lower.endsWith('.mobi') || lower.endsWith('.prc') || lower.endsWith('.azw') || file.type === 'application/x-mobipocket-ebook') {
+            newBook = parseMobiFile(await file.arrayBuffer(), name);
           } else {
             const cleanTitle = name.replace(/\.(txt|md)$/i, '');
             newBook = {
