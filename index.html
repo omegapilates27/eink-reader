@@ -14,7 +14,6 @@
       --muted: #5a5953;
       --border: #262522;
       --surface: #ecebe6;
-      --accent: #111110;
       --font-family: "Bookerly", "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
       --font-size: 19px;
       --line-height: 1.68;
@@ -69,7 +68,6 @@
       padding-bottom: var(--safe-bottom);
       position: relative;
     }
-    /* Kindle Header */
     .kindle-header {
       height: 30px;
       padding: 6px var(--margin-x) 0;
@@ -82,12 +80,11 @@
       flex-shrink: 0;
     }
     .kindle-header span {
-      max-width: 48%;
+      max-width: 65%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    /* Reader Viewport */
     .reader-stage {
       flex: 1;
       position: relative;
@@ -146,21 +143,6 @@
       text-underline-offset: 4px;
       background: rgba(128,128,128,0.14);
     }
-    /* PDF Canvas Mode */
-    #pdf-canvas-wrap {
-      display: none;
-      flex: 1;
-      overflow: auto;
-      align-items: center;
-      justify-content: center;
-    }
-    #pdf-canvas {
-      max-width: 100%;
-      height: auto;
-      filter: grayscale(100%) contrast(125%);
-      border: 1px solid var(--border);
-    }
-    /* Kindle Footer */
     .kindle-footer {
       height: 28px;
       padding: 0 var(--margin-x) 4px;
@@ -183,7 +165,6 @@
       background: var(--fg);
       transition: width 0.15s linear;
     }
-    /* Floating Toolbar */
     .toolbar-top, .toolbar-bottom {
       position: fixed;
       left: 0;
@@ -253,7 +234,6 @@
       width: 100%;
       gap: 8px;
     }
-    /* Tap Zones */
     .tap-zone {
       position: absolute;
       top: 32px;
@@ -263,7 +243,6 @@
     #tap-left { left: 0; width: 28%; }
     #tap-center { left: 28%; width: 44%; }
     #tap-right { right: 0; width: 28%; }
-    /* Drawers / Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -345,7 +324,6 @@
       color: var(--fg);
       font-size: 14px;
     }
-    /* OLED Black Screen */
     #oled-overlay {
       position: fixed;
       inset: 0;
@@ -369,7 +347,6 @@
       border-radius: 8px;
       font-size: 15px;
     }
-    /* E-Ink Flash */
     #eink-flash {
       position: fixed;
       inset: 0;
@@ -403,7 +380,7 @@
     }
   </style>
 </head>
-<body class="toolbars-hidden">
+<body>
   <div id="eink-flash"></div>
   <div id="toast"></div>
 
@@ -426,15 +403,12 @@
   <div id="app">
     <div class="kindle-header">
       <span id="header-book-title">Dế Mèn Phiêu Lưu Ký</span>
-      <span id="header-clock">13:30</span>
+      <span id="header-clock">--:--</span>
     </div>
 
     <div class="reader-stage">
       <div id="page-viewport">
         <div id="page-content"></div>
-      </div>
-      <div id="pdf-canvas-wrap">
-        <canvas id="pdf-canvas"></canvas>
       </div>
       <div class="tap-zone" id="tap-left"></div>
       <div class="tap-zone" id="tap-center"></div>
@@ -618,8 +592,7 @@ function tryRecoverUtf8FromMojibake(str, reverseMap) {
     }
   }
   try {
-    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
-    return decoded;
+    return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
   } catch (e) {
     return null;
   }
@@ -627,19 +600,16 @@ function tryRecoverUtf8FromMojibake(str, reverseMap) {
 
 function repairMojibakeSmart(text) {
   if (!text) return "";
-  // Check if string has classic UTF-8 misread as Win1258/1252 patterns (e.g. Ă , Ă¡, áº, Ä‘, Æ°)
-  if (!/(Ă[-ÿĀ-˿̀-ͯ‐-›]|áº|á»|Ä‘|Ä|Æ°|Æ¡|Â[\s ])/.test(text)) {
+  if (!/(Ă|áº|á»|Ä‘|Ä\u0090|Æ°|Æ¡|Â[\s\u00A0])/.test(text)) {
     return text;
   }
-  // Try whole-string recovery first
   const whole1258 = tryRecoverUtf8FromMojibake(text, REVERSE_1258);
   if (whole1258) return whole1258;
   const whole1252 = tryRecoverUtf8FromMojibake(text, REVERSE_1252);
   if (whole1252) return whole1252;
 
-  // Token-by-token recovery for mixed text
   return text.replace(/[^\s]+/g, (tok) => {
-    if (!/(Ă|áº|á»|Ä‘|Ä|Æ°|Æ¡|Â)/.test(tok)) return tok;
+    if (!/(Ă|áº|á»|Ä‘|Ä\u0090|Æ°|Æ¡|Â)/.test(tok)) return tok;
     return tryRecoverUtf8FromMojibake(tok, REVERSE_1258)
         || tryRecoverUtf8FromMojibake(tok, REVERSE_1252)
         || tok;
@@ -648,41 +618,32 @@ function repairMojibakeSmart(text) {
 
 function repairUniversalVietnameseText(raw) {
   if (!raw) return "";
-  let s = raw.replace(/
-?/g, "
-");
+  let s = raw.replace(/\r\n?/g, "\n");
   s = repairMojibakeSmart(s);
   s = s.normalize("NFC");
-  // Remove stray Â non-breaking space artifacts
-  s = s.replace(/Â(?=\s|$)/g, "").replace(/ /g, " ");
-  // Fix hyphenated line breaks
-  s = s.replace(/([A-Za-zÀ-ỹ])-
-([a-zà-ỹ])/g, "$1$2");
+  s = s.replace(/\u00C2(?=\s|$)/g, "").replace(/\u00A0/g, " ");
+  s = s.replace(/([A-Za-zÀ-ỹ])-\n([a-zà-ỹ])/g, "$1$2");
 
-  // Fix split Vietnamese syllables (e.g. "gi ờ", "đ ổ i", "m ạ ch", "l ị ch")
   const vnToneVowel = "[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]";
   const vnAnyVowel = "[aeiouyAEIOUYàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]";
   const coda = "(?:ch|nh|ng|c|m|n|p|t|i|y|o|u)?";
 
+  const reOnset = new RegExp("\\b(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvxBCDĐGHKLMNPQRSTVX])\\s+(" + vnToneVowel + coda + ")\\b", "g");
+  const reCoda = new RegExp("\\b([A-Za-zÀ-ỹ]*" + vnAnyVowel + ")\\s+(ch|nh|ng|c|m|n|p|t)\\b", "gi");
+  const reHasTone = new RegExp(vnToneVowel);
+
   for (let pass = 0; pass < 3; pass++) {
-    // Consonant cluster + space + tone vowel + optional coda -> merge
-    s = s.replace(new RegExp(`\b(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvxBCDĐGHKLMNPQRSTVX])\s+(${vnToneVowel}${coda})\b`, "g"), "$1$2");
-    // Syllable onset+vowel + space + coda consonant (e.g. "mạ ch" -> "mạch", "lị ch" -> "lịch")
-    s = s.replace(new RegExp(`\b([A-Za-zÀ-ỹ]*${vnAnyVowel})\s+(ch|nh|ng|c|m|n|p|t)\b`, "gi"), (m, p1, p2) => {
-      // Avoid merging valid standalone words like "cá c" if ambiguous, only merge when tone vowel or short stem
-      if (new RegExp(vnToneVowel).test(p1) || p1.length <= 3) return p1 + p2;
+    s = s.replace(reOnset, "$1$2");
+    s = s.replace(reCoda, (m, p1, p2) => {
+      if (reHasTone.test(p1) || p1.length <= 3) return p1 + p2;
       return m;
     });
   }
 
-  // Clean extra spaces before punctuation
   s = s.replace(/\s+([,.;:!?…\)\]\}”’])/g, "$1");
   s = s.replace(/([\(\[\{“‘])\s+/g, "$1");
-  s = s.replace(/[ 	]{2,}/g, " ");
-  s = s.replace(/
-{3,}/g, "
-
-");
+  s = s.replace(/[ \t]{2,}/g, " ");
+  s = s.replace(/\n{3,}/g, "\n\n");
   return s.trim();
 }
 
@@ -771,11 +732,11 @@ async function dbDeleteBook(id) {
 ============================================================================ */
 function loadExternalScript(src) {
   return new Promise((resolve, reject) => {
-    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    if (document.querySelector('script[src="' + src + '"]')) return resolve();
     const s = document.createElement("script");
     s.src = src;
     s.onload = () => resolve();
-    s.onerror = () => reject(new Error("Không tải được thư viện: " + src));
+    s.onerror = () => reject(new Error("Không tải được thư viện ngoài"));
     document.head.appendChild(s);
   });
 }
@@ -785,9 +746,7 @@ function htmlToCleanText(htmlStr) {
   const doc = new DOMParser().parseFromString(repaired, "text/html");
   doc.querySelectorAll("script, style, head").forEach(el => el.remove());
   doc.querySelectorAll("p, div, h1, h2, h3, h4, li, br, tr").forEach(el => {
-    el.insertAdjacentText("afterend", "
-
-");
+    el.insertAdjacentText("afterend", "\n\n");
   });
   return repairUniversalVietnameseText(doc.body ? doc.body.textContent : repaired);
 }
@@ -817,18 +776,18 @@ async function parseEpubBuffer(buffer, fallbackTitle) {
     if (aMatch) author = repairUniversalVietnameseText(aMatch[1].replace(/<[^>]+>/g, ""));
 
     const manifest = {};
-    const itemRegex = /<item([^>]+)>/gi;
+    const itemRegex = /<item\b([^>]+)>/gi;
     let im;
     while ((im = itemRegex.exec(opfText)) !== null) {
       const attrs = im[1];
-      const idM = attrs.match(/id=["']([^"']+)["']/i);
-      const hrefM = attrs.match(/href=["']([^"']+)["']/i);
+      const idM = attrs.match(/\bid=["']([^"']+)["']/i);
+      const hrefM = attrs.match(/\bhref=["']([^"']+)["']/i);
       if (idM && hrefM) manifest[idM[1]] = decodeURIComponent(hrefM[1]);
     }
-    const itemrefRegex = /<itemref([^>]+)>/gi;
+    const itemrefRegex = /<itemref\b([^>]+)>/gi;
     let ir;
     while ((ir = itemrefRegex.exec(opfText)) !== null) {
-      const idrefM = ir[1].match(/idref=["']([^"']+)["']/i);
+      const idrefM = ir[1].match(/\bidref=["']([^"']+)["']/i);
       if (idrefM && manifest[idrefM[1]]) {
         spineHrefs.push(opfDir + manifest[idrefM[1]]);
       }
@@ -855,7 +814,7 @@ async function parseEpubBuffer(buffer, fallbackTitle) {
     let chTitle = hEl ? repairUniversalVietnameseText(hEl.textContent) : "";
     const cleanBody = htmlToCleanText(rawStr);
     if (cleanBody.length < 30) continue;
-    if (!chTitle || chTitle.length > 90) chTitle = `Phần ${chapters.length + 1}`;
+    if (!chTitle || chTitle.length > 90) chTitle = "Phần " + (chapters.length + 1);
     chapters.push({ title: chTitle, content: cleanBody });
   }
 
@@ -973,22 +932,17 @@ function parseMobiBuffer(buffer, fallbackTitle) {
   for (let i = 0; i < rawParts.length; i++) {
     const clean = htmlToCleanText(rawParts[i]);
     if (clean.length < 40) continue;
-    const firstLine = clean.split("
-")[0].trim();
-    const chTitle = (firstLine.length > 2 && firstLine.length < 80) ? firstLine : `Chương ${chapters.length + 1}`;
+    const firstLine = clean.split("\n")[0].trim();
+    const chTitle = (firstLine.length > 2 && firstLine.length < 80) ? firstLine : ("Chương " + (chapters.length + 1));
     chapters.push({ title: chTitle, content: clean });
   }
 
   if (chapters.length === 0) {
     const fallbackClean = htmlToCleanText(fullHtml);
-    const paras = fallbackClean.split("
-
-");
+    const paras = fallbackClean.split("\n\n");
     for (let i = 0; i < paras.length; i += 45) {
-      const slice = paras.slice(i, i + 45).join("
-
-");
-      if (slice.trim()) chapters.push({ title: `Phần ${chapters.length + 1}`, content: slice });
+      const slice = paras.slice(i, i + 45).join("\n\n");
+      if (slice.trim()) chapters.push({ title: "Phần " + (chapters.length + 1), content: slice });
     }
   }
 
@@ -1016,8 +970,7 @@ async function parsePdfBuffer(buffer, fallbackTitle) {
         const x = item.transform[4];
         const y = item.transform[5];
         if (lastY !== null && Math.abs(y - lastY) > 6) {
-          pageStr += "
-";
+          pageStr += "\n";
         } else if (lastX !== null && (x - lastX) > 3.5) {
           pageStr += " ";
         }
@@ -1025,13 +978,11 @@ async function parsePdfBuffer(buffer, fallbackTitle) {
         lastY = y;
         lastX = x + (item.width || str.length * 4);
       }
-      batchText += repairUniversalVietnameseText(pageStr) + "
-
-";
+      batchText += repairUniversalVietnameseText(pageStr) + "\n\n";
     }
     if (batchText.trim()) {
       chapters.push({
-        title: `Trang ${start} – ${end}`,
+        title: "Trang " + start + " – " + end,
         content: batchText.trim()
       });
     }
@@ -1047,7 +998,7 @@ async function parsePdfBuffer(buffer, fallbackTitle) {
    5. APP STATE, PAGINATION & KINDLE RENDERER
 ============================================================================ */
 let books = [...SAMPLE_BOOKS];
-let state = safeStorage.get("eink_reader_state_v4", {
+let state = safeStorage.get("eink_reader_state_v5", {
   bookId: "sample-demen",
   chapterIdx: 0,
   pageIdx: 0,
@@ -1055,12 +1006,12 @@ let state = safeStorage.get("eink_reader_state_v4", {
   fontSize: 19,
   lineHeight: 1.68,
   fontFamily: '"Bookerly", "Literata", "Iowan Old Style", Georgia, serif',
-  footerMode: 0, // 0: Page + %, 1: Time left, 2: Hidden
+  footerMode: 0,
   bookmarks: [],
   turnCount: 0,
   driveFolders: [],
   driveApiKey: "",
-  ttsProvider: "local", // local | azure | openai | custom
+  ttsProvider: "local",
   ttsSpeed: 1.0,
   azureKey: "",
   azureRegion: "southeastasia",
@@ -1075,6 +1026,7 @@ let currentSentences = [];
 
 function showToast(msg) {
   const el = document.getElementById("toast");
+  if (!el) return;
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(el._t);
@@ -1092,6 +1044,10 @@ function applyThemeAndTypography() {
   document.documentElement.style.setProperty("--font-family", state.fontFamily);
 }
 
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 function paginateCurrentChapter() {
   const book = getCurrentBook();
   if (!book || !book.chapters || !book.chapters.length) return;
@@ -1099,30 +1055,24 @@ function paginateCurrentChapter() {
   const chapter = book.chapters[state.chapterIdx];
 
   const viewport = document.getElementById("page-viewport");
-  const vpW = Math.max(240, viewport.clientWidth || (window.innerWidth - 40));
-  const vpH = Math.max(300, viewport.clientHeight || (window.innerHeight - 80));
+  const vpW = Math.max(240, (viewport && viewport.clientWidth) || (window.innerWidth - 40));
+  const vpH = Math.max(300, (viewport && viewport.clientHeight) || (window.innerHeight - 80));
 
   const measurer = document.createElement("div");
-  measurer.style.cssText = `
-    position: fixed; left: -9999px; top: 0;
-    width: ${vpW}px;
-    font-family: ${state.fontFamily};
-    font-size: ${state.fontSize}px;
-    line-height: ${state.lineHeight};
-    text-align: justify;
-    word-break: break-word;
-  `;
+  measurer.style.cssText =
+    "position:fixed; left:-9999px; top:0; width:" + vpW + "px;" +
+    "font-family:" + state.fontFamily + "; font-size:" + state.fontSize + "px;" +
+    "line-height:" + state.lineHeight + "; text-align:justify; word-break:break-word;";
   document.body.appendChild(measurer);
 
-  const paragraphs = chapter.content.split(/
-+/).map(p => p.trim()).filter(Boolean);
+  const paragraphs = chapter.content.split(/\n+/).map(p => p.trim()).filter(Boolean);
   const pages = [];
   let pageBlocks = [];
 
   const buildHtmlFromBlocks = (blocks) => blocks.map(b => {
-    if (b.type === "heading") return `<div class="chapter-heading">${escapeHtml(b.text)}</div>`;
-    if (b.type === "break") return `<div class="scene-break">* * *</div>`;
-    return `<p class="${b.first ? "first-para" : ""}">${escapeHtml(b.text)}</p>`;
+    if (b.type === "heading") return '<div class="chapter-heading">' + escapeHtml(b.text) + '</div>';
+    if (b.type === "break") return '<div class="scene-break">* * *</div>';
+    return '<p class="' + (b.first ? "first-para" : "") + '">' + escapeHtml(b.text) + '</p>';
   }).join("");
 
   const fitsInPage = (blocks) => {
@@ -1152,7 +1102,6 @@ function paginateCurrentChapter() {
       continue;
     }
 
-    // Split paragraph by words using binary search so it fits cleanly without cutting lines
     const words = pText.split(/\s+/);
     let idx = 0;
     let firstPart = isFirst;
@@ -1194,13 +1143,9 @@ function paginateCurrentChapter() {
   }
 
   document.body.removeChild(measurer);
-  currentPages = pages.length > 0 ? pages : [`<p class="first-para">(Trang trống)</p>`];
+  currentPages = pages.length > 0 ? pages : ['<p class="first-para">(Trang trống)</p>'];
   if (state.pageIdx >= currentPages.length) state.pageIdx = currentPages.length - 1;
   if (state.pageIdx < 0) state.pageIdx = 0;
-}
-
-function escapeHtml(s) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function renderCurrentPage() {
@@ -1220,16 +1165,16 @@ function renderCurrentPage() {
     footerProg.textContent = "";
   } else if (state.footerMode === 1) {
     const remainingPages = (currentPages.length - state.pageIdx - 1) + (totalChapters - state.chapterIdx - 1) * 12;
-    footerProg.textContent = `Còn ~${Math.max(1, remainingPages)} phút • ${overallPct}%`;
+    footerProg.textContent = "Còn ~" + Math.max(1, remainingPages) + " phút • " + overallPct + "%";
   } else {
-    footerProg.textContent = `Trang ${state.pageIdx + 1} / ${currentPages.length} • ${overallPct}%`;
+    footerProg.textContent = "Trang " + (state.pageIdx + 1) + " / " + currentPages.length + " • " + overallPct + "%";
   }
 
   document.getElementById("progress-fill").style.width = overallPct + "%";
-  document.getElementById("bar-page-info").textContent = `Trang ${state.pageIdx + 1} / ${currentPages.length}`;
-  document.getElementById("bar-percent").textContent = `Chương ${state.chapterIdx + 1}/${totalChapters} • ${overallPct}%`;
+  document.getElementById("bar-page-info").textContent = "Trang " + (state.pageIdx + 1) + " / " + currentPages.length;
+  document.getElementById("bar-percent").textContent = "Chương " + (state.chapterIdx + 1) + "/" + totalChapters + " • " + overallPct + "%";
 
-  safeStorage.set("eink_reader_state_v4", state);
+  safeStorage.set("eink_reader_state_v5", state);
 }
 
 function triggerEinkFlashIfNeeded() {
@@ -1294,15 +1239,13 @@ let sentenceIdx = 0;
 let audioEl = new Audio();
 let sleepTimerId = null;
 let sleepEndTime = null;
-let sleepMode = "off"; // off | minutes | chapter
+let sleepMode = "off";
 
 function extractSentencesFromCurrentPage() {
   const tmp = document.createElement("div");
   tmp.innerHTML = currentPages[state.pageIdx] || "";
   const raw = (tmp.textContent || "").trim();
-  const parts = raw.match(/[^.!?…
-]+[.!?…
-]*/g) || [raw];
+  const parts = raw.match(/[^.!?…\n]+[.!?…\n]*/g) || [raw];
   return parts.map(s => s.trim()).filter(s => s.length > 0);
 }
 
@@ -1314,7 +1257,7 @@ function highlightSentence(idx) {
   const html = container.innerHTML;
   const escaped = escapeHtml(target);
   if (html.includes(escaped)) {
-    container.innerHTML = html.replace(escaped, `<span class="speaking-sentence">${escaped}</span>`);
+    container.innerHTML = html.replace(escaped, '<span class="speaking-sentence">' + escaped + '</span>');
   }
 }
 
@@ -1324,7 +1267,7 @@ function updateMediaSession() {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: book.title,
       artist: book.author || "E-Ink Reader",
-      album: book.chapters[state.chapterIdx]?.title || ""
+      album: (book.chapters[state.chapterIdx] && book.chapters[state.chapterIdx].title) || ""
     });
     navigator.mediaSession.setActionHandler("play", () => { if (!isSpeaking) toggleTtsPlay(); });
     navigator.mediaSession.setActionHandler("pause", () => { if (isSpeaking) stopTts(); });
@@ -1336,8 +1279,8 @@ function updateMediaSession() {
 async function fetchAiAudioUrl(text) {
   if (state.ttsProvider === "azure") {
     if (!state.azureKey) throw new Error("Chưa nhập Azure API Key");
-    const ssml = `<speak version='1.0' xml:lang='vi-VN'><voice name='${state.azureVoice}'><prosody rate='${Math.round((state.ttsSpeed - 1) * 100)}%'>${escapeHtml(text)}</prosody></voice></speak>`;
-    const res = await fetch(`https://${state.azureRegion}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    const ssml = "<speak version='1.0' xml:lang='vi-VN'><voice name='" + state.azureVoice + "'><prosody rate='" + Math.round((state.ttsSpeed - 1) * 100) + "%'>" + escapeHtml(text) + "</prosody></voice></speak>";
+    const res = await fetch("https://" + state.azureRegion + ".tts.speech.microsoft.com/cognitiveservices/v1", {
       method: "POST",
       headers: {
         "Ocp-Apim-Subscription-Key": state.azureKey,
@@ -1391,7 +1334,7 @@ async function speakNextSentence() {
   }
   const text = currentSentences[sentenceIdx];
   highlightSentence(sentenceIdx);
-  document.getElementById("tts-status-line").textContent = `Đang đọc câu ${sentenceIdx + 1}/${currentSentences.length}`;
+  document.getElementById("tts-status-line").textContent = "Đang đọc câu " + (sentenceIdx + 1) + "/" + currentSentences.length;
 
   if (state.ttsProvider !== "local") {
     try {
@@ -1415,7 +1358,6 @@ async function speakNextSentence() {
     }
   }
 
-  // Local Web Speech API with iOS lock-screen anti-freeze guard
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
@@ -1466,7 +1408,6 @@ function toggleTtsPlay() {
   else startReadingCurrentPage();
 }
 
-// Prevent iOS Safari freeze when locking screen
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && isSpeaking && state.ttsProvider === "local") {
     try { window.speechSynthesis.cancel(); } catch (e) {}
@@ -1490,7 +1431,7 @@ function extractDriveId(url) {
 
 async function importFromDriveFileId(fileId, fileNameHint = "Sách Google Drive") {
   showToast("Đang tải sách từ Google Drive...");
-  const directUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
+  const directUrl = "https://drive.google.com/uc?export=download&id=" + fileId;
   const res = await fetch(directUrl);
   if (!res.ok) throw new Error("Không tải được file (hãy bật chia sẻ 'Bất kỳ ai có đường liên kết')");
   const buf = await res.arrayBuffer();
@@ -1555,60 +1496,56 @@ function switchLibTab(tab) {
   const body = document.getElementById("lib-body");
 
   if (tab === "books") {
-    body.innerHTML = `
-      <div style="display:flex; gap:8px;">
-        <button class="btn" style="flex:1;" onclick="document.getElementById('file-input').click()">📂 Mở file trên máy</button>
-        <button class="btn" onclick="repairAllBooksFont()">🛠 Sửa font tất cả</button>
-      </div>
-      <div style="font-size:12px; color:var(--muted);">Hỗ trợ: .epub, .mobi, .prc, .azw, .pdf, .txt, .md</div>
-      <div id="book-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-    `;
+    body.innerHTML =
+      '<div style="display:flex; gap:8px;">' +
+        '<button class="btn" style="flex:1;" onclick="document.getElementById(\'file-input\').click()">📂 Mở file trên máy</button>' +
+        '<button class="btn" onclick="repairAllBooksFont()">🛠 Sửa font tất cả</button>' +
+      '</div>' +
+      '<div style="font-size:12px; color:var(--muted);">Hỗ trợ: .epub, .mobi, .prc, .azw, .pdf, .txt, .md</div>' +
+      '<div id="book-list" style="display:flex; flex-direction:column; gap:8px;"></div>';
     const list = document.getElementById("book-list");
     books.forEach(b => {
       const card = document.createElement("div");
       card.className = "card";
-      card.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <div onclick="openBookById('${b.id}'); closeModals();" style="flex:1; cursor:pointer;">
-            <div style="font-weight:700;">${escapeHtml(b.title)}</div>
-            <div style="font-size:12px; color:var(--muted);">${escapeHtml(b.author || "")} • ${b.chapters.length} chương</div>
-          </div>
-          ${!b.id.startsWith("sample-") ? `<button class="btn btn-sm" onclick="deleteUserBook('${b.id}')">🗑</button>` : ""}
-        </div>
-      `;
+      card.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+          '<div onclick="openBookById(\'' + b.id + '\'); closeModals();" style="flex:1; cursor:pointer;">' +
+            '<div style="font-weight:700;">' + escapeHtml(b.title) + '</div>' +
+            '<div style="font-size:12px; color:var(--muted);">' + escapeHtml(b.author || "") + ' • ' + b.chapters.length + ' chương</div>' +
+          '</div>' +
+          (!b.id.startsWith("sample-") ? '<button class="btn btn-sm" onclick="deleteUserBook(\'' + b.id + '\')">🗑</button>' : '') +
+        '</div>';
       list.appendChild(card);
     });
   } else if (tab === "gdrive") {
-    body.innerHTML = `
-      <div class="card">
-        <div style="font-weight:700;">Dán link File hoặc Thư mục Google Drive</div>
-        <div style="font-size:12px; color:var(--muted);">Bật quyền "Bất kỳ ai có đường liên kết" trên Google Drive trước khi dán.</div>
-        <input type="text" id="gdrive-url-input" placeholder="https://drive.google.com/file/d/... hoặc /folders/..." />
-        <button class="btn" onclick="handleDriveLinkSubmit()">⬇ Tải & Đọc ngay</button>
-      </div>
-      <div class="card">
-        <div style="font-weight:700;">Google Drive API Key (Tùy chọn để duyệt thư mục)</div>
-        <input type="password" id="gdrive-apikey-input" value="${escapeHtml(state.driveApiKey || "")}" placeholder="AIzaSy..." />
-        <button class="btn btn-sm" onclick="saveDriveApiKey()">Lưu API Key</button>
-      </div>
-      <div id="gdrive-folder-results" style="display:flex; flex-direction:column; gap:8px;"></div>
-    `;
+    body.innerHTML =
+      '<div class="card">' +
+        '<div style="font-weight:700;">Dán link File hoặc Thư mục Google Drive</div>' +
+        '<div style="font-size:12px; color:var(--muted);">Bật quyền "Bất kỳ ai có đường liên kết" trên Google Drive trước khi dán.</div>' +
+        '<input type="text" id="gdrive-url-input" placeholder="https://drive.google.com/file/d/... hoặc /folders/..." />' +
+        '<button class="btn" onclick="handleDriveLinkSubmit()">⬇ Tải & Đọc ngay</button>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div style="font-weight:700;">Google Drive API Key (Tùy chọn để duyệt thư mục)</div>' +
+        '<input type="password" id="gdrive-apikey-input" value="' + escapeHtml(state.driveApiKey || "") + '" placeholder="AIzaSy..." />' +
+        '<button class="btn btn-sm" onclick="saveDriveApiKey()">Lưu API Key</button>' +
+      '</div>' +
+      '<div id="gdrive-folder-results" style="display:flex; flex-direction:column; gap:8px;"></div>';
   } else if (tab === "pwa") {
-    body.innerHTML = `
-      <div class="card">
-        <div style="font-weight:700;">Tải mã nguồn ứng dụng (index.html)</div>
-        <div style="font-size:13px; color:var(--muted);">Tải tệp HTML hoàn chỉnh này để đưa lên GitHub Pages hoặc chạy offline.</div>
-        <button class="btn" onclick="downloadSelfHtml()">⬇ Tải file index.html</button>
-      </div>
-      <div class="card">
-        <div style="font-weight:700;">Cài đặt ra Màn hình chính iPhone</div>
-        <div style="font-size:13px; line-height:1.5;">
-          1. Mở trang web trên trình duyệt <b>Safari</b>.<br/>
-          2. Chạm biểu tượng <b>Chia sẻ</b> (ô vuông mũi tên lên).<br/>
-          3. Chọn <b>Thêm vào MH chính (Add to Home Screen)</b> → <b>Thêm</b>.
-        </div>
-      </div>
-    `;
+    body.innerHTML =
+      '<div class="card">' +
+        '<div style="font-weight:700;">Tải mã nguồn ứng dụng (index.html)</div>' +
+        '<div style="font-size:13px; color:var(--muted);">Tải tệp HTML hoàn chỉnh này để đưa lên GitHub Pages hoặc chạy offline.</div>' +
+        '<button class="btn" onclick="downloadSelfHtml()">⬇ Tải file index.html</button>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div style="font-weight:700;">Cài đặt ra Màn hình chính iPhone</div>' +
+        '<div style="font-size:13px; line-height:1.5;">' +
+          '1. Mở trang web trên trình duyệt <b>Safari</b>.<br/>' +
+          '2. Chạm biểu tượng <b>Chia sẻ</b> (ô vuông mũi tên lên).<br/>' +
+          '3. Chọn <b>Thêm vào MH chính (Add to Home Screen)</b> → <b>Thêm</b>.' +
+        '</div>' +
+      '</div>';
   }
 }
 
@@ -1628,8 +1565,8 @@ async function handleDriveLinkSubmit() {
     }
     try {
       showToast("Đang đọc danh sách thư mục...");
-      const q = encodeURIComponent(`'${info.id}' in parents and trashed = false`);
-      const apiUrl = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType)&key=${encodeURIComponent(state.driveApiKey)}`;
+      const q = encodeURIComponent("'" + info.id + "' in parents and trashed = false");
+      const apiUrl = "https://www.googleapis.com/drive/v3/files?q=" + q + "&fields=files(id,name,mimeType)&key=" + encodeURIComponent(state.driveApiKey);
       const res = await fetch(apiUrl);
       const data = await res.json();
       const box = document.getElementById("gdrive-folder-results");
@@ -1637,12 +1574,11 @@ async function handleDriveLinkSubmit() {
       (data.files || []).forEach(f => {
         const div = document.createElement("div");
         div.className = "card";
-        div.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span style="font-size:13px; font-weight:600;">${escapeHtml(f.name)}</span>
-            <button class="btn btn-sm" onclick="importFromDriveFileId('${f.id}', '${escapeHtml(f.name).replace(/'/g, "")}')">Đọc</button>
-          </div>
-        `;
+        div.innerHTML =
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+            '<span style="font-size:13px; font-weight:600;">' + escapeHtml(f.name) + '</span>' +
+            '<button class="btn btn-sm" onclick="importFromDriveFileId(\'' + f.id + '\', \'' + escapeHtml(f.name).replace(/'/g, "") + '\')">Đọc</button>' +
+          '</div>';
         box.appendChild(div);
       });
     } catch (e) {
@@ -1653,7 +1589,7 @@ async function handleDriveLinkSubmit() {
 
 function saveDriveApiKey() {
   state.driveApiKey = document.getElementById("gdrive-apikey-input").value.trim();
-  safeStorage.set("eink_reader_state_v4", state);
+  safeStorage.set("eink_reader_state_v5", state);
   showToast("Đã lưu Google Drive API Key");
 }
 
@@ -1690,44 +1626,43 @@ function downloadSelfHtml() {
 
 function openSettingsModal() {
   const body = document.getElementById("settings-body");
-  body.innerHTML = `
-    <div class="card">
-      <div style="font-weight:700;">Màu nền giấy E-Ink</div>
-      <div class="row">
-        <button class="btn btn-sm ${state.theme === "default" ? "active" : ""}" style="flex:1;" onclick="setTheme('default')">Giấy E-Ink</button>
-        <button class="btn btn-sm ${state.theme === "warm" ? "active" : ""}" style="flex:1;" onclick="setTheme('warm')">Vàng ấm</button>
-        <button class="btn btn-sm ${state.theme === "dark" ? "active" : ""}" style="flex:1;" onclick="setTheme('dark')">Ban đêm</button>
-      </div>
-    </div>
-    <div class="card">
-      <div style="font-weight:700;">Phông chữ kiểu Kindle</div>
-      <select onchange="setFontFamily(this.value)">
-        <option value='"Bookerly", "Literata", "Iowan Old Style", Georgia, serif' ${state.fontFamily.includes("Bookerly") ? "selected" : ""}>Bookerly / Georgia (Sách in)</option>
-        <option value='"Palatino Linotype", "Book Antiqua", Palatino, serif' ${state.fontFamily.includes("Palatino") ? "selected" : ""}>Palatino Cổ điển</option>
-        <option value='-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' ${state.fontFamily.includes("Segoe") ? "selected" : ""}>Sans-Serif Hiện đại</option>
-      </select>
-      <div class="row">
-        <button class="btn btn-sm" style="flex:1;" onclick="changeFontSize(-1)">Cỡ chữ -</button>
-        <span style="font-weight:700;">${state.fontSize}px</span>
-        <button class="btn btn-sm" style="flex:1;" onclick="changeFontSize(1)">Cỡ chữ +</button>
-      </div>
-    </div>
-    <div class="card">
-      <div style="font-weight:700;">Xử lý lỗi Font & Tách chữ Tiếng Việt</div>
-      <button class="btn" onclick="repairAllBooksFont(); closeModals();">🛠 Sửa lỗi font & tách chữ sách này ngay</button>
-    </div>
-    <div class="card">
-      <div style="font-weight:700;">Cấu hình Giọng đọc AI (Khóa màn hình)</div>
-      <select id="set-tts-provider" onchange="updateTtsProviderUI(this.value)">
-        <option value="local" ${state.ttsProvider === "local" ? "selected" : ""}>Giọng iPhone có sẵn (Miễn phí)</option>
-        <option value="azure" ${state.ttsProvider === "azure" ? "selected" : ""}>Microsoft Azure (Hoài My / Nam Minh)</option>
-        <option value="openai" ${state.ttsProvider === "openai" ? "selected" : ""}>OpenAI TTS (Giọng Nova / Onyx)</option>
-        <option value="custom" ${state.ttsProvider === "custom" ? "selected" : ""}>API cục bộ (CIT Voice Studio / Tunnel)</option>
-      </select>
-      <div id="tts-provider-fields" style="display:flex; flex-direction:column; gap:6px;"></div>
-      <button class="btn btn-sm" onclick="saveTtsSettings()">Lưu cấu hình giọng đọc</button>
-    </div>
-  `;
+  body.innerHTML =
+    '<div class="card">' +
+      '<div style="font-weight:700;">Màu nền giấy E-Ink</div>' +
+      '<div class="row">' +
+        '<button class="btn btn-sm ' + (state.theme === "default" ? "active" : "") + '" style="flex:1;" onclick="setTheme(\'default\')">Giấy E-Ink</button>' +
+        '<button class="btn btn-sm ' + (state.theme === "warm" ? "active" : "") + '" style="flex:1;" onclick="setTheme(\'warm\')">Vàng ấm</button>' +
+        '<button class="btn btn-sm ' + (state.theme === "dark" ? "active" : "") + '" style="flex:1;" onclick="setTheme(\'dark\')">Ban đêm</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div style="font-weight:700;">Phông chữ kiểu Kindle</div>' +
+      '<select onchange="setFontFamily(this.value)">' +
+        '<option value=\'"Bookerly", "Literata", "Iowan Old Style", Georgia, serif\' ' + (state.fontFamily.includes("Bookerly") ? "selected" : "") + '>Bookerly / Georgia (Sách in)</option>' +
+        '<option value=\'"Palatino Linotype", "Book Antiqua", Palatino, serif\' ' + (state.fontFamily.includes("Palatino") ? "selected" : "") + '>Palatino Cổ điển</option>' +
+        '<option value=\'-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif\' ' + (state.fontFamily.includes("Segoe") ? "selected" : "") + '>Sans-Serif Hiện đại</option>' +
+      '</select>' +
+      '<div class="row">' +
+        '<button class="btn btn-sm" style="flex:1;" onclick="changeFontSize(-1)">Cỡ chữ -</button>' +
+        '<span style="font-weight:700;">' + state.fontSize + 'px</span>' +
+        '<button class="btn btn-sm" style="flex:1;" onclick="changeFontSize(1)">Cỡ chữ +</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div style="font-weight:700;">Xử lý lỗi Font & Tách chữ Tiếng Việt</div>' +
+      '<button class="btn" onclick="repairAllBooksFont(); closeModals();">🛠 Sửa lỗi font & tách chữ sách này ngay</button>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div style="font-weight:700;">Cấu hình Giọng đọc AI (Khóa màn hình)</div>' +
+      '<select id="set-tts-provider" onchange="updateTtsProviderUI(this.value)">' +
+        '<option value="local" ' + (state.ttsProvider === "local" ? "selected" : "") + '>Giọng iPhone có sẵn (Miễn phí)</option>' +
+        '<option value="azure" ' + (state.ttsProvider === "azure" ? "selected" : "") + '>Microsoft Azure (Hoài My / Nam Minh)</option>' +
+        '<option value="openai" ' + (state.ttsProvider === "openai" ? "selected" : "") + '>OpenAI TTS (Giọng Nova / Onyx)</option>' +
+        '<option value="custom" ' + (state.ttsProvider === "custom" ? "selected" : "") + '>API cục bộ (CIT Voice Studio / Tunnel)</option>' +
+      '</select>' +
+      '<div id="tts-provider-fields" style="display:flex; flex-direction:column; gap:6px;"></div>' +
+      '<button class="btn btn-sm" onclick="saveTtsSettings()">Lưu cấu hình giọng đọc</button>' +
+    '</div>';
   updateTtsProviderUI(state.ttsProvider);
   document.getElementById("modal-settings").classList.add("open");
 }
@@ -1736,29 +1671,25 @@ function updateTtsProviderUI(prov) {
   const box = document.getElementById("tts-provider-fields");
   if (!box) return;
   if (prov === "azure") {
-    box.innerHTML = `
-      <input type="password" id="in-azure-key" value="${escapeHtml(state.azureKey)}" placeholder="Azure Speech Key 1" />
-      <input type="text" id="in-azure-region" value="${escapeHtml(state.azureRegion)}" placeholder="Region (vd: southeastasia)" />
-      <select id="in-azure-voice">
-        <option value="vi-VN-HoaiMyNeural" ${state.azureVoice === "vi-VN-HoaiMyNeural" ? "selected" : ""}>Hoài My (Nữ miền Nam)</option>
-        <option value="vi-VN-NamMinhNeural" ${state.azureVoice === "vi-VN-NamMinhNeural" ? "selected" : ""}>Nam Minh (Nam miền Bắc)</option>
-      </select>
-    `;
+    box.innerHTML =
+      '<input type="password" id="in-azure-key" value="' + escapeHtml(state.azureKey) + '" placeholder="Azure Speech Key 1" />' +
+      '<input type="text" id="in-azure-region" value="' + escapeHtml(state.azureRegion) + '" placeholder="Region (vd: southeastasia)" />' +
+      '<select id="in-azure-voice">' +
+        '<option value="vi-VN-HoaiMyNeural" ' + (state.azureVoice === "vi-VN-HoaiMyNeural" ? "selected" : "") + '>Hoài My (Nữ miền Nam)</option>' +
+        '<option value="vi-VN-NamMinhNeural" ' + (state.azureVoice === "vi-VN-NamMinhNeural" ? "selected" : "") + '>Nam Minh (Nam miền Bắc)</option>' +
+      '</select>';
   } else if (prov === "openai") {
-    box.innerHTML = `
-      <input type="password" id="in-openai-key" value="${escapeHtml(state.openaiKey)}" placeholder="sk-proj-..." />
-      <select id="in-openai-voice">
-        <option value="nova" ${state.openaiVoice === "nova" ? "selected" : ""}>Nova (Nữ ấm áp)</option>
-        <option value="onyx" ${state.openaiVoice === "onyx" ? "selected" : ""}>Onyx (Nam trầm)</option>
-        <option value="shimmer" ${state.openaiVoice === "shimmer" ? "selected" : ""}>Shimmer (Nữ dịu dàng)</option>
-      </select>
-    `;
+    box.innerHTML =
+      '<input type="password" id="in-openai-key" value="' + escapeHtml(state.openaiKey) + '" placeholder="sk-proj-..." />' +
+      '<select id="in-openai-voice">' +
+        '<option value="nova" ' + (state.openaiVoice === "nova" ? "selected" : "") + '>Nova (Nữ ấm áp)</option>' +
+        '<option value="onyx" ' + (state.openaiVoice === "onyx" ? "selected" : "") + '>Onyx (Nam trầm)</option>' +
+        '<option value="shimmer" ' + (state.openaiVoice === "shimmer" ? "selected" : "") + '>Shimmer (Nữ dịu dàng)</option>' +
+      '</select>';
   } else if (prov === "custom") {
-    box.innerHTML = `
-      <input type="text" id="in-custom-url" value="${escapeHtml(state.customEndpoint)}" placeholder="https://...trycloudflare.com/tts" />
-    `;
+    box.innerHTML = '<input type="text" id="in-custom-url" value="' + escapeHtml(state.customEndpoint) + '" placeholder="https://...trycloudflare.com/tts" />';
   } else {
-    box.innerHTML = `<div style="font-size:12px; color:var(--muted);">Mẹo: Vào Cài đặt iPhone → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt → tải bản Nâng cao của giọng Linh.</div>`;
+    box.innerHTML = '<div style="font-size:12px; color:var(--muted);">Mẹo: Vào Cài đặt iPhone → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt → tải bản Nâng cao của giọng Linh.</div>';
   }
 }
 
@@ -1775,7 +1706,7 @@ function saveTtsSettings() {
   } else if (prov === "custom") {
     state.customEndpoint = document.getElementById("in-custom-url").value.trim();
   }
-  safeStorage.set("eink_reader_state_v4", state);
+  safeStorage.set("eink_reader_state_v5", state);
   showToast("Đã lưu cài đặt giọng đọc");
   closeModals();
 }
@@ -1783,7 +1714,7 @@ function saveTtsSettings() {
 function setTheme(t) {
   state.theme = t;
   applyThemeAndTypography();
-  safeStorage.set("eink_reader_state_v4", state);
+  safeStorage.set("eink_reader_state_v5", state);
   openSettingsModal();
 }
 
@@ -1804,23 +1735,21 @@ function changeFontSize(delta) {
 function openTocModal() {
   const book = getCurrentBook();
   const body = document.getElementById("toc-body");
-  let html = `<div style="font-weight:700;">Mục lục (${book.chapters.length} chương)</div>`;
+  let html = '<div style="font-weight:700;">Mục lục (' + book.chapters.length + ' chương)</div>';
   book.chapters.forEach((c, idx) => {
-    html += `
-      <div class="card" style="cursor:pointer; ${idx === state.chapterIdx ? "border-width:2.5px;" : ""}" onclick="jumpToChapter(${idx})">
-        <div style="font-weight:600;">${escapeHtml(c.title)}</div>
-      </div>
-    `;
+    html +=
+      '<div class="card" style="cursor:pointer; ' + (idx === state.chapterIdx ? "border-width:2.5px;" : "") + '" onclick="jumpToChapter(' + idx + ')">' +
+        '<div style="font-weight:600;">' + escapeHtml(c.title) + '</div>' +
+      '</div>';
   });
   const bookMarks = (state.bookmarks || []).filter(bm => bm.bookId === book.id);
   if (bookMarks.length > 0) {
-    html += `<div style="font-weight:700; margin-top:8px;">Trang đã đánh dấu</div>`;
-    bookMarks.forEach((bm, i) => {
-      html += `
-        <div class="card" style="cursor:pointer;" onclick="jumpToBookmark(${bm.chapterIdx}, ${bm.pageIdx})">
-          <div>Chương ${bm.chapterIdx + 1} • Trang ${bm.pageIdx + 1}</div>
-        </div>
-      `;
+    html += '<div style="font-weight:700; margin-top:8px;">Trang đã đánh dấu</div>';
+    bookMarks.forEach((bm) => {
+      html +=
+        '<div class="card" style="cursor:pointer;" onclick="jumpToBookmark(' + bm.chapterIdx + ', ' + bm.pageIdx + ')">' +
+          '<div>Chương ' + (bm.chapterIdx + 1) + ' • Trang ' + (bm.pageIdx + 1) + '</div>' +
+        '</div>';
     });
   }
   body.innerHTML = html;
@@ -1870,7 +1799,7 @@ document.getElementById("btn-bookmark").addEventListener("click", () => {
   const bm = { bookId: state.bookId, chapterIdx: state.chapterIdx, pageIdx: state.pageIdx };
   state.bookmarks = state.bookmarks || [];
   state.bookmarks.push(bm);
-  safeStorage.set("eink_reader_state_v4", state);
+  safeStorage.set("eink_reader_state_v5", state);
   showToast("Đã đánh dấu trang hiện tại");
 });
 
@@ -1912,7 +1841,7 @@ document.getElementById("btn-sleep-timer").addEventListener("click", () => {
         showToast("Đã hết giờ hẹn — Tạm dừng đọc");
       } else {
         const m = Math.ceil(rem / 60000);
-        document.getElementById("oled-timer-text").textContent = `Tự tắt sau ${m} phút`;
+        document.getElementById("oled-timer-text").textContent = "Tự tắt sau " + m + " phút";
       }
     }, 5000);
   } else if (pick.mode === "chapter") {
@@ -1977,7 +1906,6 @@ document.getElementById("file-input").addEventListener("change", async (e) => {
   e.target.value = "";
 });
 
-// Touch Swipe Left/Right
 let touchStartX = 0;
 document.querySelector(".reader-stage").addEventListener("touchstart", (e) => {
   touchStartX = e.changedTouches[0].screenX;
@@ -1990,19 +1918,17 @@ document.querySelector(".reader-stage").addEventListener("touchend", (e) => {
   }
 }, { passive: true });
 
-// Keyboard arrows
 document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight" || e.key === " ") nextPage();
   if (e.key === "ArrowLeft") prevPage();
 });
 
-// Clock updater
 function updateClocks() {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
-  document.getElementById("header-clock").textContent = `${hh}:${mm}`;
-  document.getElementById("oled-clock").textContent = `${hh}:${mm}`;
+  document.getElementById("header-clock").textContent = hh + ":" + mm;
+  document.getElementById("oled-clock").textContent = hh + ":" + mm;
 }
 updateClocks();
 setInterval(updateClocks, 15000);
@@ -2012,12 +1938,10 @@ window.addEventListener("resize", () => {
   renderCurrentPage();
 });
 
-// Instant initial render
 applyThemeAndTypography();
 paginateCurrentChapter();
 renderCurrentPage();
 
-// Load saved books from IndexedDB asynchronously without blocking UI
 dbGetAllBooks().then(saved => {
   if (saved && saved.length > 0) {
     books = [...SAMPLE_BOOKS, ...saved];
