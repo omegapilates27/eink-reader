@@ -774,13 +774,13 @@
       <div class="section-box">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
           <div>
-            <div style="font-size:14px; font-weight:700;">Tự động ghép dấu Tiếng Việt</div>
-            <div style="font-size:12px; color:var(--muted);">Sửa lỗi tách chữ PDF (vd: "đ ổ i" → "đổi")</div>
+            <div style="font-size:14px; font-weight:700;">Tự động sửa font & ghép chữ Tiếng Việt</div>
+            <div style="font-size:12px; color:var(--muted);">Sửa lỗi TCVN3, VNI, Mojibake & tách chữ ("đ ổ i" → "đổi")</div>
           </div>
           <button type="button" id="btn-toggle-vn-repair" class="eink-btn" style="flex-shrink:0;">Đang bật</button>
         </div>
         <button type="button" id="btn-repair-current-book" class="eink-btn" style="width:100%; font-size:13px;">
-          Sửa lỗi tách chữ Tiếng Việt cho sách đang đọc
+          Sửa lỗi font & tách chữ toàn bộ sách đang đọc
         </button>
       </div>
 
@@ -915,11 +915,12 @@
     <!-- TAB 1: SÁCH CỦA TÔI -->
     <div id="lib-panel-books" style="flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;">
       <div style="padding:12px; border-bottom:1px solid var(--subtle-border); display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0;">
-        <label class="eink-btn active" style="flex:1; min-width:210px; cursor:pointer;">
-          <span>📂 Mở tệp EPUB / MOBI / PDF</span>
+        <label class="eink-btn active" style="flex:1; min-width:200px; cursor:pointer;">
+          <span>📂 Mở tệp EPUB / MOBI / PDF / TXT</span>
           <input id="file-input" type="file" accept=".epub,.mobi,.prc,.azw,.pdf,.txt,.md,application/epub+zip,application/x-mobipocket-ebook,application/pdf,text/plain,text/markdown,*/*" class="hidden" />
         </label>
         <button type="button" id="btn-open-paste" class="eink-btn">Dán văn bản</button>
+        <button type="button" id="btn-repair-all-library" class="eink-btn" title="Sửa lỗi font & tách chữ cho tất cả sách đã lưu">Sửa font tất cả sách</button>
       </div>
 
       <div id="pdf-import-progress" class="hidden" style="padding:12px 14px; background-color:var(--surface); border-bottom:1.5px solid var(--border); flex-shrink:0;">
@@ -1276,10 +1277,109 @@
       }
 
       /* ----------------------------------------------------------------------
-         3. VIETNAMESE SYLLABLE-SPLIT AUTO-FIXER (fixVietnameseText)
+         3. UNIVERSAL VIETNAMESE FONT, ENCODING & SYLLABLE REPAIR ENGINE
          ---------------------------------------------------------------------- */
       const VN_ACCENTED_VOWELS = 'àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ';
       const VN_ALL_VOWELS = 'aăâeêioôơuưy' + VN_ACCENTED_VOWELS;
+      const VN_ALL_CHARS = VN_ALL_VOWELS + VN_ALL_VOWELS.toUpperCase() + 'bcdfghklmnpqrstvwxzdđBCDFGHKLMNPQRSTVWXZDĐ';
+
+      // TCVN3 (ABC) -> Unicode mapping
+      const TCVN3_MAP = {
+        'µ': 'à', '¸': 'á', '¶': 'ả', '·': 'ã', '¹': 'ạ',
+        '¨': 'ă', '»': 'ằ', '¾': 'ắ', '¼': 'ẳ', '½': 'ẵ', 'Æ': 'ặ',
+        '©': 'â', 'Ç': 'ầ', 'Ê': 'ấ', 'È': 'ẩ', 'É': 'ẫ', 'Ë': 'ậ',
+        '®': 'đ', '§': 'Đ',
+        'Ì': 'è', 'Ð': 'é', 'Î': 'ẻ', 'Ï': 'ẽ', 'Ñ': 'ẹ',
+        'ª': 'ê', 'Ò': 'ề', 'Õ': 'ế', 'Ó': 'ể', 'Ô': 'ễ', 'Ö': 'ệ',
+        '×': 'ì', 'Ý': 'í', 'Ø': 'ỉ', 'Ü': 'ĩ', 'Þ': 'ị',
+        'ß': 'ò', 'ã': 'ó', 'á': 'ỏ', 'â': 'õ', 'ä': 'ọ',
+        '«': 'ô', 'å': 'ồ', 'è': 'ố', 'æ': 'ổ', 'ç': 'ỗ', 'é': 'ộ',
+        '¬': 'ơ', 'ê': 'ờ', 'í': 'ớ', 'ë': 'ở', 'ì': 'ỡ', 'î': 'ợ',
+        'ï': 'ù', 'ó': 'ú', 'ñ': 'ủ', 'ò': 'ũ', 'ô': 'ụ',
+        '­': 'ư', 'õ': 'ừ', 'ø': 'ứ', 'ö': 'ử', '÷': 'ữ', 'ù': 'ự',
+        'ú': 'ỳ', 'ý': 'ý', 'û': 'ỷ', 'ü': 'ỹ', 'þ': 'ỵ',
+        '¡': 'Ă', '¢': 'Â', '£': 'Ê', '¤': 'Ô', '¥': 'Ơ', '¦': 'Ư'
+      };
+
+      // VNI-Windows multi-char & single-char sequences -> Unicode
+      const VNI_SEQUENCES = [
+        ['aø', 'à'], ['aù', 'á'], ['aû', 'ả'], ['aõ', 'ã'], ['aï', 'ạ'],
+        ['aê', 'ă'], ['aè', 'ằ'], ['aé', 'ắ'], ['aú', 'ẳ'], ['aü', 'ẵ'], ['aë', 'ặ'],
+        ['aâ', 'â'], ['aà', 'ầ'], ['aá', 'ấ'], ['aå', 'ẩ'], ['aã', 'ẫ'], ['aä', 'ậ'],
+        ['eø', 'è'], ['eù', 'é'], ['eû', 'ẻ'], ['eõ', 'ẽ'], ['eï', 'ẹ'],
+        ['eâ', 'ê'], ['eà', 'ề'], ['eá', 'ế'], ['eå', 'ể'], ['eã', 'ễ'], ['eä', 'ệ'],
+        ['ì', 'ì'], ['í', 'í'], ['æ', 'ỉ'], ['ó', 'ĩ'], ['ò', 'ị'],
+        ['oø', 'ò'], ['où', 'ó'], ['oû', 'ỏ'], ['oõ', 'õ'], ['oï', 'ọ'],
+        ['oâ', 'ô'], ['oà', 'ồ'], ['oá', 'ố'], ['oå', 'ổ'], ['oã', 'ỗ'], ['oä', 'ộ'],
+        ['ô', 'ơ'], ['ôø', 'ờ'], ['ôù', 'ớ'], ['ôû', 'ở'], ['ôõ', 'ỡ'], ['ôï', 'ợ'],
+        ['uø', 'ù'], ['uù', 'ú'], ['uû', 'ủ'], ['uõ', 'ũ'], ['uï', 'ụ'],
+        ['ö', 'ư'], ['öø', 'ừ'], ['öù', 'ứ'], ['öû', 'ử'], ['öõ', 'ữ'], ['öï', 'ự'],
+        ['yø', 'ỳ'], ['yù', 'ý'], ['yû', 'ỷ'], ['yõ', 'ỹ'], ['î', 'ỵ'],
+        ['ñ', 'đ'], ['Ñ', 'Đ'],
+        ['AØ', 'À'], ['AÙ', 'Á'], ['AÛ', 'Ả'], ['AÕ', 'Ã'], ['AÏ', 'Ạ'],
+        ['AÊ', 'Ă'], ['AÈ', 'Ằ'], ['AÉ', 'Ắ'], ['AÚ', 'Ẳ'], ['AÜ', 'Ẵ'], ['AË', 'Ặ'],
+        ['AÂ', 'Â'], ['AÀ', 'Ầ'], ['AÁ', 'Ấ'], ['AÅ', 'Ẩ'], ['AÃ', 'Ẫ'], ['AÄ', 'Ậ'],
+        ['EØ', 'È'], ['EÙ', 'É'], ['EÛ', 'Ẻ'], ['EÕ', 'Ẽ'], ['EÏ', 'Ẹ'],
+        ['EÂ', 'Ê'], ['EÀ', 'Ề'], ['EÁ', 'Ế'], ['EÅ', 'Ể'], ['EÃ', 'Ễ'], ['EÄ', 'Ệ'],
+        ['Ì', 'Ì'], ['Í', 'Í'], ['Æ', 'Ỉ'], ['Ó', 'Ĩ'], ['Ò', 'Ị'],
+        ['OØ', 'Ò'], ['OÙ', 'Ó'], ['OÛ', 'Ỏ'], ['OÕ', 'Õ'], ['OÏ', 'Ọ'],
+        ['OÂ', 'Ô'], ['OÀ', 'Ồ'], ['OÁ', 'Ố'], ['OÅ', 'Ổ'], ['OÃ', 'Ỗ'], ['OÄ', 'Ộ'],
+        ['Ô', 'Ơ'], ['ÔØ', 'Ờ'], ['ÔÙ', 'Ớ'], ['ÔÛ', 'Ở'], ['ÔÕ', 'Ỡ'], ['ÔÏ', 'Ợ'],
+        ['UØ', 'Ù'], ['UÙ', 'Ú'], ['UÛ', 'Ủ'], ['UÕ', 'Ũ'], ['UÏ', 'Ụ'],
+        ['Ö', 'Ư'], ['ÖØ', 'Ừ'], ['ÖÙ', 'Ứ'], ['ÖÛ', 'Ử'], ['ÖÕ', 'Ữ'], ['ÖÏ', 'Ự'],
+        ['YØ', 'Ỳ'], ['YÙ', 'Ý'], ['YÛ', 'Ỷ'], ['YÕ', 'Ỹ'], ['Î', 'Ỵ']
+      ].sort((a, b) => b[0].length - a[0].length);
+
+      // UTF-8 double-encoded as Latin-1 / Windows-1252 Mojibake pairs
+      const MOJIBAKE_PAIRS = [
+        ['Ã¡', 'á'], ['Ã ', 'à'], ['áº£', 'ả'], ['Ã£', 'ã'], ['áº¡', 'ạ'],
+        ['Äƒ', 'ă'], ['áº±', 'ằ'], ['áº¯', 'ắ'], ['áº³', 'ẳ'], ['áºµ', 'ẵ'], ['áº·', 'ặ'],
+        ['Ã¢', 'â'], ['áº§', 'ầ'], ['áº¥', 'ấ'], ['áº©', 'ẩ'], ['áº«', 'ẫ'], ['áº­', 'ậ'],
+        ['Ä‘', 'đ'], ['Ä\u0090', 'Đ'], ['Ä\u0091', 'đ'],
+        ['Ã©', 'é'], ['Ã¨', 'è'], ['áº»', 'ẻ'], ['áº½', 'ẽ'], ['áº¹', 'ẹ'],
+        ['Ãª', 'ê'], ['á»\u0081', 'ề'], ['áº¿', 'ế'], ['á»ƒ', 'ể'], ['á»…', 'ễ'], ['á»‡', 'ệ'],
+        ['Ã­', 'í'], ['Ã¬', 'ì'], ['á»‰', 'ỉ'], ['Ä©', 'ĩ'], ['á»‹', 'ị'],
+        ['Ã³', 'ó'], ['Ã²', 'ò'], ['á»\u008f', 'ỏ'], ['Ãµ', 'õ'], ['á»\u008d', 'ọ'],
+        ['Ã´', 'ô'], ['á»“', 'ồ'], ['á»‘', 'ố'], ['á»•', 'ổ'], ['á»—', 'ỗ'], ['á»™', 'ộ'],
+        ['Æ¡', 'ơ'], ['á»\u009d', 'ờ'], ['á»›', 'ớ'], ['á»Ÿ', 'ở'], ['á»¡', 'ỡ'], ['á»£', 'ợ'],
+        ['Ãº', 'ú'], ['Ã¹', 'ù'], ['á»§', 'ủ'], ['Å©', 'ũ'], ['á»¥', 'ụ'],
+        ['Æ°', 'ư'], ['á»«', 'ừ'], ['á»©', 'ứ'], ['á»­', 'ử'], ['á»¯', 'ữ'], ['á»±', 'ự'],
+        ['Ã½', 'ý'], ['á»³', 'ỳ'], ['á»·', 'ỷ'], ['á»¹', 'ỹ'], ['á»µ', 'ỵ'],
+        ['Ã\u0081', 'Á'], ['Ã€', 'À'], ['áº¢', 'Ả'], ['Ãƒ', 'Ã'], ['áº ', 'Ạ'],
+        ['Ä‚', 'Ă'], ['Ã‚', 'Â'], ['Ã‰', 'É'], ['Ãˆ', 'È'], ['ÃŠ', 'Ê'],
+        ['Ã\u008d', 'Í'], ['ÃŒ', 'Ì'], ['Ã“', 'Ó'], ['Ã’', 'Ò'], ['Ã”', 'Ô'],
+        ['Æ ', 'Ơ'], ['Ãš', 'Ú'], ['Ã™', 'Ù'], ['Æ¯', 'Ư'], ['Ã\u009d', 'Ý'],
+        ['â€“', '–'], ['â€”', '—'], ['â€œ', '“'], ['â€\u009d', '”'], ['â€˜', '‘'], ['â€™', '’'], ['â€¦', '…']
+      ];
+
+      function repairLegacyVietnameseEncodings(text) {
+        let out = text;
+
+        // 1. Repair UTF-8 Mojibake if detected
+        if (/(?:Ã[ ¡¢£¨©ª¬­²³´µ¹º¼½]|Ä[ƒ‘\u0090\u0091]|Æ[¡°¯]|áº|á»|â€)/.test(out)) {
+          for (const [bad, good] of MOJIBAKE_PAIRS) {
+            if (out.includes(bad)) out = out.split(bad).join(good);
+          }
+        }
+
+        // 2. Detect & convert TCVN3 (ABC) legacy encoding
+        // TCVN3 uses ®, ©, ª, «, ¬, ­, µ, ¸, ¹ inside lowercase Vietnamese words
+        const tcvnMatches = out.match(/[bcdfghklmnpqrstvwxz®][µ¸¶·¹¨»¾¼½Æ©ÇÊÈÉËÌÐÎÏÑªÒÕÓÔÖ×ÝØÜÞßãáâä«åèæçé¬êíëìîïóñòô­õøö÷ùúýûüþ]|[®§¡¢£¤¥¦]/g);
+        const alreadyUnicodeVn = out.match(/[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/gi);
+        if (tcvnMatches && tcvnMatches.length >= 4 && (!alreadyUnicodeVn || tcvnMatches.length > alreadyUnicodeVn.length * 1.5)) {
+          out = out.replace(/[µ¸¶·¹¨»¾¼½Æ©ÇÊÈÉË®§ÌÐÎÏÑªÒÕÓÔÖ×ÝØÜÞßãáâä«åèæçé¬êíëìîïóñòô­õøö÷ùúýûüþ¡¢£¤¥¦]/g, ch => TCVN3_MAP[ch] || ch);
+        }
+
+        // 3. Detect & convert VNI-Windows legacy encoding (aø, aù, ñ, ö, ô, aâ, eâ, oâ)
+        const vniMatches = out.match(/(?:[aeouy][øùûõï]|[aeo][âàáåãä]|[ôö][øùûõï]|[a][êèéúüë]|\bñ[aăâeêioôơuưy])/gi);
+        if (vniMatches && vniMatches.length >= 4 && (!alreadyUnicodeVn || vniMatches.length > alreadyUnicodeVn.length * 1.5)) {
+          for (const [vni, uni] of VNI_SEQUENCES) {
+            if (out.includes(vni)) out = out.split(vni).join(uni);
+          }
+        }
+
+        return out;
+      }
 
       const RE_COMBINING_MARKS = /\s+([\u0300-\u036f])/g;
       const RE_D_STROKE_VOWEL = new RegExp(
@@ -1298,43 +1398,111 @@
         `(^|[\\s(\\[{"'“‘«—–-])((?:ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu|[bcdfghklmnpqrstvwxzđ])?[${VN_ALL_VOWELS}${VN_ALL_VOWELS.toUpperCase()}]+)\\s+([${VN_ACCENTED_VOWELS}${VN_ACCENTED_VOWELS.toUpperCase()}][${VN_ALL_VOWELS}${VN_ALL_VOWELS.toUpperCase()}]*)`,
         'gi'
       );
+      // Join isolated single consonants/vowel fragments separated inside a word (e.g. "l ị ch" -> "lịch", "th ự c" -> "thực")
+      const RE_ISOLATED_ONSET_NUCLEUS = new RegExp(
+        `(^|[\\s(\\[{"'“‘«—–-])(ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu|[bcdfghklmnpqrstvwxzđ])\\s+([${VN_ACCENTED_VOWELS}${VN_ACCENTED_VOWELS.toUpperCase()}])\\s+(ng|nh|ch|[cmnptiouy])(?=$|[\\s.,;:!?\\)\\]}"'”’»—–-])`,
+        'gi'
+      );
+      // Join unaccented split syllable with common Vietnamese onset + vowel + coda (e.g., "th a nh" -> "thanh", "tr o ng" -> "trong", "nh â n" -> "nhân")
+      const RE_UNACCENTED_SPLIT_SYLLABLE = new RegExp(
+        `(^|[\\s(\\[{"'“‘«—–-])(ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu)\\s+([aăâeêioôơuưy])\\s+(ng|nh|ch|[cmnpt])(?=$|[\\s.,;:!?\\)\\]}"'”’»—–-])`,
+        'gi'
+      );
 
-      function fixVietnameseText(str) {
+      function repairUniversalVietnameseText(str) {
         if (!str || typeof str !== 'string') return str || '';
-        let out = str.normalize('NFC').replace(RE_COMBINING_MARKS, '$1');
-        for (let pass = 0; pass < 3; pass++) {
+
+        // Step 1: Clean invisible characters, soft hyphens, non-breaking spaces
+        let out = str
+          .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
+          .replace(/\u00A0/g, ' ');
+
+        // Step 2: Repair Mojibake, TCVN3, and VNI legacy encodings
+        out = repairLegacyVietnameseEncodings(out);
+
+        // Step 3: Normalize to NFC and recombine spaced combining diacritics
+        out = out.normalize('NFC').replace(RE_COMBINING_MARKS, '$1').normalize('NFC');
+
+        // Step 4: Fix line-wrap hyphenation across newlines (e.g. "người-\n ta" -> "người ta")
+        out = out.replace(new RegExp(`([${VN_ALL_CHARS}])-\\s*\\n\\s*([${VN_ALL_CHARS}])`, 'g'), '$1$2');
+
+        // Step 5: Multi-pass Vietnamese syllable re-joining
+        for (let pass = 0; pass < 4; pass++) {
           const prev = out;
+          out = out.replace(RE_ISOLATED_ONSET_NUCLEUS, '$1$2$3$4');
           out = out.replace(RE_D_STROKE_VOWEL, '$1$2$3');
           out = out.replace(RE_SPLIT_VOWEL_CLUSTER, '$1$2$3');
           out = out.replace(RE_ONSET_ACCENTED_VOWEL, '$1$2$3');
           out = out.replace(RE_ACCENTED_SYLLABLE_CODA, '$1$2$3');
+          out = out.replace(RE_UNACCENTED_SPLIT_SYLLABLE, '$1$2$3');
           if (out === prev) break;
         }
+
+        // Step 6: Clean punctuation & whitespace spacing
         return out
           .replace(/[ \t]{2,}/g, ' ')
-          .replace(/\s+([,.;:!?%\]\)}”’»])/g, '$1')
+          .replace(/\s+([,.;:!?%\]\)}”’»…])/g, '$1')
           .replace(/([\(\[\{“‘«])\s+/g, '$1')
+          .replace(/([,.;:!?])([^\s\d"'”’»\)\]\}.,;:!?])/g, '$1 $2')
           .trim();
+      }
+
+      // Backward-compatible alias
+      function fixVietnameseText(str) {
+        return repairUniversalVietnameseText(str);
+      }
+
+      // Smart byte-buffer decoder supporting UTF-8, UTF-16LE/BE, Windows-1258 & Windows-1252
+      function decodeSmartVietnameseBuffer(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        if (bytes.length >= 2) {
+          if (bytes[0] === 0xFF && bytes[1] === 0xFE) {
+            return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+          }
+          if (bytes[0] === 0xFE && bytes[1] === 0xFF) {
+            return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+          }
+        }
+        if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+          return new TextDecoder('utf-8').decode(bytes.subarray(3));
+        }
+
+        // Try strict UTF-8 first
+        try {
+          return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch (_) {
+          // Fallback to Windows-1258 (Vietnamese ANSI) or Windows-1252
+          try {
+            return new TextDecoder('windows-1258').decode(bytes);
+          } catch (__) {
+            try {
+              return new TextDecoder('windows-1252').decode(bytes);
+            } catch (___) {
+              return new TextDecoder().decode(bytes);
+            }
+          }
+        }
       }
 
       function repairBookContent(book) {
         if (!book || !Array.isArray(book.chapters)) return book;
         const parser = new DOMParser();
         book.chapters = book.chapters.map(chap => {
-          const fixedTitle = fixVietnameseText(chap.title);
+          const fixedTitle = repairUniversalVietnameseText(chap.title);
           const doc = parser.parseFromString(`<div>${chap.html}</div>`, 'text/html');
           const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null);
           const textNodes = [];
           let n;
           while ((n = walker.nextNode())) textNodes.push(n);
-          textNodes.forEach(node => { node.nodeValue = fixVietnameseText(node.nodeValue); });
+          textNodes.forEach(node => { node.nodeValue = repairUniversalVietnameseText(node.nodeValue); });
           return {
             ...chap,
             title: fixedTitle,
-            html: doc.body.firstElementChild ? doc.body.firstElementChild.innerHTML : fixVietnameseText(chap.html)
+            html: doc.body.firstElementChild ? doc.body.firstElementChild.innerHTML : repairUniversalVietnameseText(chap.html)
           };
         });
-        book.title = fixVietnameseText(book.title);
+        book.title = repairUniversalVietnameseText(book.title);
+        if (book.author) book.author = repairUniversalVietnameseText(book.author);
         return book;
       }
 
@@ -2391,267 +2559,36 @@
           }
         }
         try {
-          return new TextDecoder('utf-8', { fatal: false }).decode(uint8Array);
+          return new TextDecoder('utf-8', { fatal: true }).decode(uint8Array);
         } catch (_) {
-          return new TextDecoder().decode(uint8Array);
+          try {
+            return new TextDecoder('windows-1258').decode(uint8Array);
+          } catch (__) {
+            return new TextDecoder('utf-8', { fatal: false }).decode(uint8Array);
+          }
         }
       }
-
-      function parseMobiFile(arrayBuffer, fileName) {
-        const buffer = new Uint8Array(arrayBuffer);
-        if (buffer.length < 96) throw new Error('Tệp MOBI/PRC không hợp lệ hoặc quá ngắn.');
-        const view = new DataView(arrayBuffer);
-
-        const pdbNameRaw = buffer.slice(0, 32);
-        const nullPos = pdbNameRaw.indexOf(0);
-        const pdbTitle = decodeMobiBytes(nullPos >= 0 ? pdbNameRaw.slice(0, nullPos) : pdbNameRaw, 65001)
-          .replace(/_/g, ' ')
-          .trim();
-
-        const numRecords = view.getUint16(76, false);
-        if (numRecords < 2 || 78 + numRecords * 8 > buffer.length) {
-          throw new Error('Không đọc được bảng dữ liệu PDB của tệp MOBI.');
-        }
-
-        const recordOffsets = [];
-        for (let i = 0; i < numRecords; i++) {
-          recordOffsets.push(view.getUint32(78 + i * 8, false));
-        }
-        const records = [];
-        for (let i = 0; i < numRecords; i++) {
-          const start = recordOffsets[i];
-          const end = i + 1 < numRecords ? recordOffsets[i + 1] : buffer.length;
-          if (start >= buffer.length || end < start) {
-            records.push(new Uint8Array(0));
-          } else {
-            records.push(buffer.subarray(start, Math.min(end, buffer.length)));
-          }
-        }
-
-        const rec0 = records[0];
-        if (rec0.length < 32) throw new Error('Header PalmDOC bị hỏng.');
-        const r0View = new DataView(rec0.buffer, rec0.byteOffset, rec0.byteLength);
-
-        const compression = r0View.getUint16(0, false);
-        const textRecordCount = r0View.getUint16(8, false);
-        const encryptionType = r0View.getUint16(12, false);
-
-        if (encryptionType !== 0) {
-          throw new Error('Tệp MOBI/AZW này có khóa bản quyền DRM nên không thể mở.');
-        }
-
-        let textEncoding = 65001;
-        let mobiHeaderLen = 0;
-        let fullNameOffset = 0;
-        let fullNameLen = 0;
-        let exthFlags = 0;
-        let huffRecIndex = 0;
-        let huffRecCount = 0;
-        let extraDataFlags = 0;
-
-        const magic = rec0.length >= 20 ? String.fromCharCode(...rec0.slice(16, 20)) : '';
-        if (magic === 'MOBI' && rec0.length >= 132) {
-          mobiHeaderLen = r0View.getUint32(20, false);
-          textEncoding = r0View.getUint32(28, false) || 65001;
-          fullNameOffset = r0View.getUint32(84, false);
-          fullNameLen = r0View.getUint32(88, false);
-          if (rec0.length >= 120) {
-            huffRecIndex = r0View.getUint32(112, false);
-            huffRecCount = r0View.getUint32(116, false);
-          }
-          if (rec0.length >= 132) {
-            exthFlags = r0View.getUint32(128, false);
-          }
-          if (mobiHeaderLen >= 228 && rec0.length >= 244) {
-            extraDataFlags = r0View.getUint16(242, false);
-          }
-        }
-
-        let bookTitle = '';
-        let bookAuthor = '';
-
-        if (fullNameOffset > 0 && fullNameLen > 0 && fullNameOffset + fullNameLen <= rec0.length) {
-          bookTitle = decodeMobiBytes(rec0.subarray(fullNameOffset, fullNameOffset + fullNameLen), textEncoding).trim();
-        }
-
-        // Parse EXTH Metadata Header (Author = 100, Updated Title = 503)
-        const exthStart = 16 + mobiHeaderLen;
-        if ((exthFlags & 0x40) !== 0 && mobiHeaderLen > 0 && exthStart + 12 <= rec0.length) {
-          if (String.fromCharCode(...rec0.slice(exthStart, exthStart + 4)) === 'EXTH') {
-            const exthCount = r0View.getUint32(exthStart + 8, false);
-            let ptr = exthStart + 12;
-            for (let e = 0; e < exthCount && ptr + 8 <= rec0.length; e++) {
-              const recType = r0View.getUint32(ptr, false);
-              const recLen = r0View.getUint32(ptr + 4, false);
-              if (recLen < 8 || ptr + recLen > rec0.length) break;
-              const valBytes = rec0.subarray(ptr + 8, ptr + recLen);
-              if (recType === 100 && !bookAuthor) {
-                bookAuthor = decodeMobiBytes(valBytes, textEncoding).trim();
-              } else if (recType === 503) {
-                const updatedTitle = decodeMobiBytes(valBytes, textEncoding).trim();
-                if (updatedTitle) bookTitle = updatedTitle;
-              }
-              ptr += recLen;
-            }
-          }
-        }
-
-        if (!bookTitle) bookTitle = pdbTitle || fileName.replace(/\.(mobi|prc|azw)$/i, '');
-        if (!bookAuthor) bookAuthor = 'Tác giả MOBI';
-
-        const huffDecoder = compression === 17480 ? createHuffCdicDecoder(records, huffRecIndex, huffRecCount) : null;
-        if (compression !== 1 && compression !== 2 && !huffDecoder) {
-          throw new Error(`Định dạng nén MOBI (${compression}) chưa được hỗ trợ.`);
-        }
-
-        const maxTextRec = Math.min(textRecordCount, records.length - 1);
-        const textChunks = [];
-        for (let r = 1; r <= maxTextRec; r++) {
-          let rawRec = records[r];
-          if (!rawRec || rawRec.length === 0) continue;
-          const head4 = rawRec.length >= 4 ? String.fromCharCode(...rawRec.slice(0, 4)) : '';
-          if (head4 === 'FLIS' || head4 === 'FCIS' || head4 === 'SRCS' || head4 === 'INDX') break;
-
-          rawRec = stripTrailingExtraBytes(rawRec, extraDataFlags);
-          let decompressed;
-          if (compression === 1) {
-            decompressed = rawRec;
-          } else if (compression === 2) {
-            decompressed = decompressPalmDocLz77(rawRec);
-          } else {
-            decompressed = huffDecoder(rawRec);
-          }
-          textChunks.push(decodeMobiBytes(decompressed, textEncoding));
-        }
-
-        let rawMarkup = textChunks.join('');
-        if (!rawMarkup || rawMarkup.trim().length < 10) {
-          throw new Error('Không trích xuất được nội dung văn bản từ tệp MOBI này.');
-        }
-
-        // Normalize Mobipocket proprietary tags (<mbp:pagebreak>, filepos, etc.)
-        rawMarkup = rawMarkup
-          .replace(/<mbp:pagebreak\b[^>]*\/?>/gi, '<hr class="mbp-pagebreak" />')
-          .replace(/<\/?mbp:[^>]+>/gi, '')
-          .replace(/<guide>[\s\S]*?<\/guide>/gi, '')
-          .replace(/<head>[\s\S]*?<\/head>/gi, '');
-
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(`<div>${rawMarkup}</div>`, 'text/html');
-        const root = doc.body.firstElementChild || doc.body;
-        root.querySelectorAll('script, style, link, img, svg, meta').forEach(n => n.remove());
-
-        if (state.settings.autoRepairVietnamese) {
-          bookTitle = fixVietnameseText(bookTitle);
-          bookAuthor = fixVietnameseText(bookAuthor);
-          const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-          const nodes = [];
-          let cur;
-          while ((cur = walker.nextNode())) nodes.push(cur);
-          nodes.forEach(n => { n.nodeValue = fixVietnameseText(n.nodeValue); });
-        }
-
-        // Split into chapters via <hr class="mbp-pagebreak"> or <h1>/<h2> headings
-        const chapters = [];
-        let bucket = [];
-        let currentChapTitle = '';
-        const chapterHeadingRegex = /^(chương\s+\d+.*|phần\s+\d+.*|hồi\s+\d+.*|quyển\s+\d+.*|chapter\s+\d+.*)$/i;
-
-        function commitBucket() {
-          const htmlJoined = bucket.join('').trim();
-          const plainCheck = htmlJoined.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
-          if (plainCheck.length < 15) {
-            bucket = [];
-            return;
-          }
-          const title = (currentChapTitle || `Chương ${chapters.length + 1}`).slice(0, 90);
-          chapters.push({
-            title,
-            html: htmlJoined.match(/^<h[1-3]\b/i) ? htmlJoined : `<h1>${escapeHtml(title)}</h1>${htmlJoined}`
-          });
-          bucket = [];
-          currentChapTitle = '';
-        }
-
-        const childNodes = Array.from(root.childNodes);
-        for (const node of childNodes) {
-          if (node.nodeType === Node.TEXT_NODE) {
-            const txt = node.nodeValue.trim();
-            if (txt) bucket.push(`<p>${escapeHtml(txt)}</p>`);
-            continue;
-          }
-          if (node.nodeType !== Node.ELEMENT_NODE) continue;
-          const tag = node.tagName.toLowerCase();
-
-          if (tag === 'hr' && node.classList.contains('mbp-pagebreak')) {
-            if (bucket.length > 0) commitBucket();
-            continue;
-          }
-
-          const txt = node.textContent.replace(/\s+/g, ' ').trim();
-          if (!txt) continue;
-
-          const isMajorHeading = (tag === 'h1' || tag === 'h2' || (tag === 'h3' && chapterHeadingRegex.test(txt))) && txt.length < 110;
-          if (isMajorHeading) {
-            if (bucket.length > 0) commitBucket();
-            currentChapTitle = txt;
-            bucket.push(`<h1>${escapeHtml(txt)}</h1>`);
-          } else if (tag === 'h3' || tag === 'h4') {
-            bucket.push(`<h3>${escapeHtml(txt)}</h3>`);
-          } else if (tag === 'blockquote') {
-            bucket.push(`<blockquote>${escapeHtml(txt)}</blockquote>`);
-          } else if (tag === 'p' || tag === 'div' || tag === 'li') {
-            if (!currentChapTitle && chapterHeadingRegex.test(txt) && txt.length < 95) {
-              if (bucket.length > 0) commitBucket();
-              currentChapTitle = txt;
-              bucket.push(`<h1>${escapeHtml(txt)}</h1>`);
-            } else {
-              bucket.push(`<p>${escapeHtml(txt)}</p>`);
-            }
-          }
-        }
-        if (bucket.length > 0) commitBucket();
-
-        if (chapters.length === 0) {
-          const fallbackChapters = parsePlainTextToChapters(root.textContent || '', bookTitle);
-          return {
-            id: 'mobi-' + Date.now(),
-            format: 'mobi',
-            addedAt: Date.now(),
-            title: bookTitle,
-            author: bookAuthor,
-            builtin: false,
-            chapters: fallbackChapters
-          };
-        }
-
-        return {
-          id: 'mobi-' + Date.now(),
-          format: 'mobi',
-          addedAt: Date.now(),
-          title: bookTitle,
-          author: bookAuthor,
-          builtin: false,
-          chapters
-        };
-      }
-
       async function parseEpubFile(arrayBuffer, fileName) {
         const JSZip = await ensureJSZip();
         const zip = await JSZip.loadAsync(arrayBuffer);
         const containerFile = zip.file('META-INF/container.xml');
         if (!containerFile) throw new Error('Tệp EPUB thiếu container.xml');
         const parser = new DOMParser();
-        const containerDoc = parser.parseFromString(await containerFile.async('string'), 'application/xml');
+        const containerRaw = decodeSmartVietnameseBuffer(await containerFile.async('arraybuffer'));
+        const containerDoc = parser.parseFromString(containerRaw, 'application/xml');
         const opfPath = containerDoc.querySelector('rootfile')?.getAttribute('full-path');
         if (!opfPath) throw new Error('Không tìm thấy cấu trúc OPF trong EPUB');
 
         const opfDir = opfPath.includes('/') ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1) : '';
-        const opfDoc = parser.parseFromString(await zip.file(opfPath).async('string'), 'application/xml');
+        const opfRaw = decodeSmartVietnameseBuffer(await zip.file(opfPath).async('arraybuffer'));
+        const opfDoc = parser.parseFromString(opfRaw, 'application/xml');
 
         let bookTitle = opfDoc.querySelector('metadata title, dc\\:title')?.textContent.trim() || fileName.replace(/\.epub$/i, '');
-        const bookAuthor = opfDoc.querySelector('metadata creator, dc\\:creator')?.textContent.trim() || 'Tác giả EPUB';
-        if (state.settings.autoRepairVietnamese) bookTitle = fixVietnameseText(bookTitle);
+        let bookAuthor = opfDoc.querySelector('metadata creator, dc\\:creator')?.textContent.trim() || 'Tác giả EPUB';
+        if (state.settings.autoRepairVietnamese) {
+          bookTitle = repairUniversalVietnameseText(bookTitle);
+          bookAuthor = repairUniversalVietnameseText(bookAuthor);
+        }
 
         const manifest = {};
         opfDoc.querySelectorAll('manifest > item').forEach(item => {
@@ -2669,7 +2606,8 @@
           const cleanHref = item.href.split('#')[0];
           const entry = zip.file(opfDir + cleanHref) || zip.file(cleanHref);
           if (!entry) continue;
-          const doc = parser.parseFromString(await entry.async('string'), 'text/html');
+          const chapterRaw = decodeSmartVietnameseBuffer(await entry.async('arraybuffer'));
+          const doc = parser.parseFromString(chapterRaw, 'text/html');
           if (!doc || !doc.body) continue;
           doc.body.querySelectorAll('script, style, link, img, svg').forEach(n => n.remove());
           if (doc.body.textContent.replace(/\s+/g, '').length < 20) continue;
@@ -2679,272 +2617,17 @@
             const nodes = [];
             let cur;
             while ((cur = walker.nextNode())) nodes.push(cur);
-            nodes.forEach(n => { n.nodeValue = fixVietnameseText(n.nodeValue); });
+            nodes.forEach(n => { n.nodeValue = repairUniversalVietnameseText(n.nodeValue); });
           }
 
           let chapTitle = doc.body.querySelector('h1, h2, h3, title')?.textContent.trim() || `Chương ${chapters.length + 1}`;
-          if (state.settings.autoRepairVietnamese) chapTitle = fixVietnameseText(chapTitle);
+          if (state.settings.autoRepairVietnamese) chapTitle = repairUniversalVietnameseText(chapTitle);
           chapters.push({ title: chapTitle.slice(0, 90), html: doc.body.innerHTML });
         }
 
         if (chapters.length === 0) throw new Error('Không trích xuất được nội dung từ tệp EPUB.');
         return { id: 'epub-' + Date.now(), format: 'epub', addedAt: Date.now(), title: bookTitle, author: bookAuthor, builtin: false, chapters };
       }
-
-      async function parsePdfFile(arrayBuffer, fileName) {
-        const progressWrap = document.getElementById('pdf-import-progress');
-        const progressText = document.getElementById('pdf-progress-text');
-        const progressPct = document.getElementById('pdf-progress-pct');
-        const progressBar = document.getElementById('pdf-progress-bar');
-
-        progressWrap.classList.remove('hidden');
-        progressText.textContent = 'Đang tải bộ đọc PDF...';
-        progressPct.textContent = '5%';
-        progressBar.style.width = '5%';
-
-        try {
-          const pdfjsLib = await ensurePdfJs();
-          const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
-          const numPages = pdfDoc.numPages;
-
-          let pdfTitle = fileName.replace(/\.pdf$/i, '');
-          if (state.settings.autoRepairVietnamese) pdfTitle = fixVietnameseText(pdfTitle);
-
-          const extractedPages = [];
-          let totalChars = 0;
-
-          for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-            const pct = Math.round((pageNum / numPages) * 100);
-            progressText.textContent = `Đang ghép chữ tiếng Việt trang ${pageNum}/${numPages}...`;
-            progressPct.textContent = `${pct}%`;
-            progressBar.style.width = `${pct}%`;
-
-            const page = await pdfDoc.getPage(pageNum);
-            const textContent = await page.getTextContent();
-            const paragraphs = [];
-            let currentLine = '';
-            let lastY = null;
-            let lastEndX = null;
-
-            for (const item of textContent.items) {
-              const str = item.str || '';
-              if (!str && !item.hasEOL) continue;
-              const tx = item.transform ? item.transform[4] : null;
-              const ty = item.transform ? item.transform[5] : null;
-              const fontSize = item.transform ? Math.hypot(item.transform[0], item.transform[1]) || 12 : 12;
-              const itemWidth = typeof item.width === 'number' ? item.width : 0;
-
-              if (lastY !== null && ty !== null && Math.abs(ty - lastY) > fontSize * 1.15) {
-                if (currentLine.trim()) {
-                  paragraphs.push(state.settings.autoRepairVietnamese ? fixVietnameseText(currentLine) : currentLine.trim());
-                }
-                currentLine = str;
-              } else {
-                const needsSpace = currentLine && str && !currentLine.endsWith(' ') && !str.startsWith(' ') &&
-                  lastEndX !== null && tx !== null && (tx - lastEndX) > fontSize * 0.30;
-                currentLine += (needsSpace ? ' ' : '') + str;
-              }
-              lastY = ty;
-              lastEndX = tx !== null ? tx + itemWidth : null;
-            }
-
-            if (currentLine.trim()) {
-              paragraphs.push(state.settings.autoRepairVietnamese ? fixVietnameseText(currentLine) : currentLine.trim());
-            }
-            totalChars += paragraphs.join('').replace(/\s+/g, '').length;
-            extractedPages.push({ pageNum, paragraphs });
-            if (pageNum % 10 === 0) await new Promise(r => setTimeout(r, 0));
-          }
-
-          const isScannedPdf = (totalChars / Math.max(1, numPages)) < 35;
-          const chapters = [];
-          if (isScannedPdf) {
-            for (let p = 1; p <= numPages; p++) {
-              chapters.push({
-                title: `Trang ${p}`,
-                pdfStartPage: p,
-                html: `<h2>Trang ${p} / ${numPages}</h2><p class="no-indent"><em>Tệp PDF bản scan/ảnh. Đang hiển thị chế độ Trang PDF gốc E-Ink.</em></p>`
-              });
-            }
-          } else {
-            for (let i = 0; i < extractedPages.length; i += 10) {
-              const slice = extractedPages.slice(i, i + 10);
-              const startP = slice[0].pageNum;
-              const endP = slice[slice.length - 1].pageNum;
-              const secTitle = startP === endP ? `Trang ${startP}` : `Trang ${startP} – ${endP}`;
-              const bodyHtml = slice.map(pg => `<h3>Trang ${pg.pageNum}</h3>` + (pg.paragraphs.length > 0
-                ? pg.paragraphs.map(t => `<p>${escapeHtml(t)}</p>`).join('')
-                : `<p class="no-indent"><em>[Trang ${pg.pageNum} trống]</em></p>`)).join('');
-              chapters.push({ title: secTitle, pdfStartPage: startP, html: `<h1>${escapeHtml(secTitle)}</h1>${bodyHtml}` });
-            }
-          }
-
-          const bookId = 'pdf-' + Date.now();
-          activePdfDoc = pdfDoc;
-          activePdfBookId = bookId;
-          return { id: bookId, format: 'pdf', addedAt: Date.now(), title: pdfTitle, author: 'Tệp PDF (iPhone Files)', builtin: false, isScannedPdf, pdfTotalPages: numPages, chapters };
-        } finally {
-          setTimeout(() => progressWrap.classList.add('hidden'), 300);
-        }
-      }
-
-      async function handleFileUpload(file) {
-        if (!file) return;
-        const name = file.name;
-        const lower = name.toLowerCase();
-        showToast('Đang mở tệp...');
-        try {
-          let newBook = null;
-          let rawPdfBuffer = null;
-          if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
-            rawPdfBuffer = await file.arrayBuffer();
-            newBook = await parsePdfFile(rawPdfBuffer, name);
-          } else if (lower.endsWith('.epub')) {
-            newBook = await parseEpubFile(await file.arrayBuffer(), name);
-          } else if (lower.endsWith('.mobi') || lower.endsWith('.prc') || lower.endsWith('.azw') || file.type === 'application/x-mobipocket-ebook') {
-            newBook = parseMobiFile(await file.arrayBuffer(), name);
-          } else {
-            const cleanTitle = name.replace(/\.(txt|md)$/i, '');
-            newBook = {
-              id: 'txt-' + Date.now(),
-              format: lower.endsWith('.md') ? 'md' : 'txt',
-              addedAt: Date.now(),
-              title: state.settings.autoRepairVietnamese ? fixVietnameseText(cleanTitle) : cleanTitle,
-              author: 'Tệp văn bản',
-              builtin: false,
-              chapters: parsePlainTextToChapters(await file.text(), cleanTitle)
-            };
-          }
-
-          state.books.unshift(newBook);
-          state.currentBookId = newBook.id;
-          getBookProgress(newBook.id);
-          await idbSaveBook(newBook, rawPdfBuffer);
-          saveState();
-          renderLibrary();
-          closeModal('modal-library');
-          triggerEInkRefresh(true);
-          recalculatePagination();
-          showToast(`Đã mở "${newBook.title}"`);
-        } catch (err) {
-          showToast(err.message || 'Không thể đọc tệp này.');
-        }
-      }
-
-      /* ----------------------------------------------------------------------
-         10. DUAL AUDIO ENGINE (iOS SPEECHSYNTHESIS + NEURAL AI LOCK-SCREEN MP3)
-         ---------------------------------------------------------------------- */
-      const TTS_SPEED_STEPS = [0.8, 1.0, 1.2, 1.4];
-
-      function updateMediaSessionMetadata() {
-        try {
-          if (!('mediaSession' in navigator)) return;
-          const book = getCurrentBook();
-          const prog = getBookProgress(book.id);
-          const chap = book.chapters[prog.chapterIndex] || { title: 'Chương 1' };
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: book.title,
-            artist: book.author || 'E-Ink Reader',
-            album: `${chap.title} • Trang ${pagination.currentPage + 1}/${pagination.totalPages}`
-          });
-          navigator.mediaSession.playbackState = ttsState.isPlaying ? 'playing' : 'paused';
-          navigator.mediaSession.setActionHandler('play', () => startOrResumeTts());
-          navigator.mediaSession.setActionHandler('pause', () => pauseTtsPlayback());
-          navigator.mediaSession.setActionHandler('previoustrack', () => skipTtsSentence(-1));
-          navigator.mediaSession.setActionHandler('nexttrack', () => skipTtsSentence(1));
-        } catch (_) {}
-      }
-
-      function loadSystemVoices() {
-        try {
-          if (!('speechSynthesis' in window)) return;
-          const rawVoices = window.speechSynthesis.getVoices() || [];
-          const sorted = [...rawVoices].sort((a, b) => {
-            const aVi = (a.lang || '').toLowerCase().startsWith('vi') ? 0 : 1;
-            const bVi = (b.lang || '').toLowerCase().startsWith('vi') ? 0 : 1;
-            if (aVi !== bVi) return aVi - bVi;
-            const aPref = /linh|an|vietnam/i.test(a.name) ? 0 : 1;
-            const bPref = /linh|an|vietnam/i.test(b.name) ? 0 : 1;
-            return aPref - bPref;
-          });
-          ttsState.voices = sorted;
-          if (!state.settings.ttsVoiceURI && sorted.length > 0) {
-            const defaultVi = sorted.find(v => (v.lang || '').toLowerCase().startsWith('vi'));
-            if (defaultVi) state.settings.ttsVoiceURI = defaultVi.voiceURI;
-          }
-          updateTtsBarUI();
-          renderTtsVoicesList();
-        } catch (_) {}
-      }
-
-      function getSelectedVoice() {
-        if (!ttsState.voices.length) loadSystemVoices();
-        return ttsState.voices.find(v => v.voiceURI === state.settings.ttsVoiceURI) ||
-          ttsState.voices.find(v => (v.lang || '').toLowerCase().startsWith('vi')) ||
-          ttsState.voices[0] || null;
-      }
-
-      function splitTextIntoNaturalSentences(text) {
-        if (!text) return [];
-        const cleaned = text.replace(/\s+/g, ' ').trim();
-        if (!cleaned) return [];
-        const parts = cleaned.match(/[^.!?…;]+[.!?…;]*\s*/g) || [cleaned];
-        return parts.map(s => s.trim()).filter(Boolean);
-      }
-
-      function clearTtsSentenceHighlight() {
-        const container = state.settings.mode === 'scroll' ? el.scrollContent : el.pageContentBox;
-        if (!container) return;
-        container.querySelectorAll('mark.tts-active-sentence').forEach(mark => {
-          const parent = mark.parentNode;
-          if (parent) {
-            parent.replaceChild(document.createTextNode(mark.textContent), mark);
-            parent.normalize();
-          }
-        });
-      }
-
-      function buildSentencesForCurrentView(resetIndex = true) {
-        clearTtsSentenceHighlight();
-        const container = state.settings.mode === 'scroll' ? el.scrollContent : el.pageContentBox;
-        const sentences = [];
-        const blocks = Array.from(container.querySelectorAll('h1, h2, h3, p, blockquote, li'));
-        blocks.forEach(blockEl => {
-          splitTextIntoNaturalSentences(blockEl.textContent).forEach(txt => {
-            sentences.push({ text: txt, blockEl });
-          });
-        });
-        ttsState.sentences = sentences;
-        ttsState.sentenceIndex = resetIndex ? 0 : Math.min(ttsState.sentenceIndex, Math.max(0, sentences.length - 1));
-      }
-
-      function highlightActiveSentence(sentenceObj) {
-        clearTtsSentenceHighlight();
-        if (!sentenceObj || !sentenceObj.blockEl || !sentenceObj.text) return;
-        const walker = document.createTreeWalker(sentenceObj.blockEl, NodeFilter.SHOW_TEXT, null);
-        let node;
-        while ((node = walker.nextNode())) {
-          const idx = node.nodeValue.indexOf(sentenceObj.text);
-          if (idx !== -1) {
-            try {
-              const range = document.createRange();
-              range.setStart(node, idx);
-              range.setEnd(node, idx + sentenceObj.text.length);
-              const mark = document.createElement('mark');
-              mark.className = 'tts-active-sentence';
-              range.surroundContents(mark);
-              if (state.settings.mode === 'scroll') mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } catch (_) {}
-            break;
-          }
-        }
-      }
-
-      function clearSpeechWatchdog() {
-        if (ttsState.watchdogTimer) {
-          clearTimeout(ttsState.watchdogTimer);
-          ttsState.watchdogTimer = null;
-        }
       }
 
       function speakCurrentSentence() {
@@ -2978,18 +2661,18 @@
           }
 
           highlightActiveSentence(sentenceObj);
-          const utter = new SpeechSynthesisUtterance(sentenceObj.text);
-          const voice = getSelectedVoice();
-          if (voice) { utter.voice = voice; utter.lang = voice.lang || 'vi-VN'; }
-          else utter.lang = 'vi-VN';
-          utter.rate = state.settings.ttsRate || 1.0;
-
-          const estimatedMs = Math.max(4000, Math.round((sentenceObj.text.length * 95) / Math.max(0.6, utter.rate)) + 3000);
-          ttsState.watchdogTimer = setTimeout(() => {
-            if (ttsState.isPlaying && !ttsState.isPaused && document.visibilityState === 'visible') {
-              try { window.speechSynthesis.cancel(); } catch (_) {}
-              ttsState.sentenceIndex += 1;
-              speakCurrentSentenceWithIos();
+              if (lastY !== null && ty !== null && Math.abs(ty - lastY) > fontSize * 1.15) {
+                if (currentLine.trim()) {
+                  paragraphs.push(state.settings.autoRepairVietnamese ? repairUniversalVietnameseText(currentLine) : currentLine.trim());
+                }
+                currentLine = str;
+              } else {
+                const needsSpace = currentLine && str && !currentLine.endsWith(' ') && !str.startsWith(' ') &&
+                  lastEndX !== null && tx !== null && (tx - lastEndX) > fontSize * 0.34;
+                currentLine += (needsSpace ? ' ' : '') + str;
+              }
+              lastY = ty;
+              lastEndX = tx !== null ? tx + itemWidth : null;
             }
           }, estimatedMs);
 
@@ -3002,20 +2685,21 @@
           };
 
           utter.onend = () => {
-            clearSpeechWatchdog();
-            if (!ttsState.isPlaying || ttsState.isPaused || document.visibilityState === 'hidden') return;
-            ttsState.sentenceIndex += 1;
-            if (ttsState.sentenceIndex < ttsState.sentences.length) speakCurrentSentenceWithIos();
-            else advanceTtsToNextPageOrChapter();
-          };
-
-          utter.onerror = (ev) => {
-            clearSpeechWatchdog();
-            if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
-            if (ttsState.isPlaying && !ttsState.isPaused && document.visibilityState === 'visible') {
-              ttsState.sentenceIndex += 1;
-              setTimeout(() => { if (ttsState.isPlaying) speakCurrentSentenceWithIos(); }, 150);
-            }
+          } else if (lower.endsWith('.mobi') || lower.endsWith('.prc') || lower.endsWith('.azw') || file.type === 'application/x-mobipocket-ebook') {
+            newBook = parseMobiFile(await file.arrayBuffer(), name);
+          } else {
+            const cleanTitle = name.replace(/\.(txt|md)$/i, '');
+            const decodedText = decodeSmartVietnameseBuffer(await file.arrayBuffer());
+            newBook = {
+              id: 'txt-' + Date.now(),
+              format: lower.endsWith('.md') ? 'md' : 'txt',
+              addedAt: Date.now(),
+              title: state.settings.autoRepairVietnamese ? repairUniversalVietnameseText(cleanTitle) : cleanTitle,
+              author: 'Tệp văn bản',
+              builtin: false,
+              chapters: parsePlainTextToChapters(decodedText, cleanTitle)
+            };
+          }
           };
 
           window.speechSynthesis.speak(utter);
@@ -3727,7 +3411,23 @@
           triggerEInkRefresh(true);
           recalculatePagination();
           saveState();
-          showToast('Đã ghép chuẩn văn bản Tiếng Việt!');
+          showToast('Đã sửa font & ghép chuẩn văn bản Tiếng Việt!');
+        });
+
+        document.getElementById('btn-repair-all-library').addEventListener('click', async () => {
+          let count = 0;
+          for (const book of state.books) {
+            if (!book.builtin) {
+              repairBookContent(book);
+              await idbSaveBook(book);
+              count += 1;
+            }
+          }
+          triggerEInkRefresh(true);
+          recalculatePagination();
+          renderLibrary();
+          saveState();
+          showToast(count > 0 ? `Đã sửa lỗi font & tách chữ cho ${count} cuốn sách!` : 'Không có sách cá nhân nào trong thư viện.');
         });
 
         // File upload & Paste text
