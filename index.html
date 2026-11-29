@@ -83,7 +83,10 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
-    .hidden { display: none !important; }
+    .hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
 
     /* ==========================================================================
        2. FIXED 3-ZONE VIEWPORT SHELL (100dvh + iOS SAFE AREA)
@@ -134,7 +137,7 @@
       height: 100%;
       width: 100%;
       max-width: var(--col-max-width);
-      padding: 10px 20px 10px 20px;
+      padding: 10px 20px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -199,7 +202,7 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
-      pointer-events: none;
+      pointer-events: none !important;
       z-index: 9998;
       opacity: 0.03;
     }
@@ -208,7 +211,7 @@
       position: fixed;
       inset: 0;
       background-color: var(--fg);
-      pointer-events: none;
+      pointer-events: none !important;
       z-index: 9999;
       opacity: 0;
     }
@@ -248,7 +251,7 @@
     .btn-label-desktop { display: none; }
     @media (min-width: 640px) {
       .btn-label-desktop { display: inline; }
-      #reader-frame { padding: 12px 36px 12px 36px; }
+      #reader-frame { padding: 12px 36px; }
     }
 
     /* ==========================================================================
@@ -321,6 +324,8 @@
       overflow-y: auto;
       padding-right: 4px;
       -webkit-overflow-scrolling: touch;
+      position: relative;
+      z-index: 15;
     }
 
     #pdf-canvas-viewport {
@@ -333,6 +338,8 @@
       justify-content: center;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-x pan-y pinch-zoom;
+      position: relative;
+      z-index: 15;
     }
     #pdf-canvas-viewport.active-pdf-view { display: flex; }
 
@@ -366,9 +373,9 @@
       gap: 6px;
     }
 
-    /* Tap Zones */
+    /* Tap Zones (Active only in paginated mode so scroll/pinch-zoom remain unobstructed) */
     #tap-zone-left { position: absolute; inset: 0 auto 0 0; width: 26%; z-index: 10; cursor: pointer; }
-    #tap-zone-center { position: absolute; inset: 0 26% 0 26%; width: 48%; z-index: 10; cursor: pointer; }
+    #tap-zone-center { position: absolute; inset: 0 26%; width: 48%; z-index: 10; cursor: pointer; }
     #tap-zone-right { position: absolute; inset: 0 0 0 auto; width: 26%; z-index: 10; cursor: pointer; }
 
     .dog-ear-ribbon {
@@ -555,12 +562,13 @@
       font-weight: 600;
       text-align: center;
       max-width: 90vw;
+      pointer-events: none;
     }
   </style>
 </head>
 <body data-theme="classic">
 
-  <!-- Subtle 3% Matte E-Paper Texture Overlay -->
+  <!-- Subtle 3% Matte E-Paper Texture Overlay (pointer-events: none) -->
   <svg id="paper-grain-overlay" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
     <filter id="eink-noise">
       <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
@@ -569,7 +577,7 @@
     <rect width="100%" height="100%" filter="url(#eink-noise)" />
   </svg>
 
-  <!-- Full-Screen E-Ink Refresh Flash Overlay -->
+  <!-- Full-Screen E-Ink Refresh Flash Overlay (pointer-events: none) -->
   <div id="eink-refresh-flash"></div>
 
   <!-- Persistent Audio Element for Lock-Screen Neural AI Playback -->
@@ -908,7 +916,7 @@
 
     <div class="grid-3" style="padding:10px 12px; background-color:var(--surface); border-bottom:1.5px solid var(--border); flex-shrink:0;">
       <button type="button" id="lib-tab-books" class="lib-tab-btn eink-btn active" style="font-size:13px;">Sách của tôi</button>
-      <button type="button" id="lib-tab-sources" class="lib-tab-btn eink-btn" style="font-size:13px;">Kho EPUB miễn phí</button>
+      <button type="button" id="lib-tab-gdrive" class="lib-tab-btn eink-btn" style="font-size:13px;">Google Drive</button>
       <button type="button" id="lib-tab-pwa" class="lib-tab-btn eink-btn" style="font-size:13px;">Cài iPhone / HTML</button>
     </div>
 
@@ -936,18 +944,65 @@
       <div id="library-books-list" style="padding:14px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; flex:1;"></div>
     </div>
 
-    <!-- TAB 2: KHO EPUB MIỄN PHÍ ĐÃ CẬP NHẬT -->
-    <div id="lib-panel-sources" class="hidden" style="flex:1; min-height:0; overflow-y:auto; padding:14px;">
+    <!-- TAB 2: GOOGLE DRIVE FILE & FOLDER READER -->
+    <div id="lib-panel-gdrive" class="hidden" style="flex:1; min-height:0; overflow-y:auto; padding:14px;">
       <div style="max-width:720px; margin:0 auto; padding-bottom:32px;">
         <div class="section-box">
-          <div style="font-size:14px; font-weight:700; margin-bottom:6px;">Cách tải sách EPUB về iPhone không bị lỗi:</div>
-          <div style="font-size:13px; line-height:1.5; color:var(--muted);">
-            1. Mở trang web bằng <strong>trình duyệt Safari gốc</strong> trên iPhone.<br/>
-            2. Chọn sách muốn đọc → bấm tải tệp định dạng <strong>.EPUB</strong> → chọn <strong>Tải về (Download)</strong> vào ứng dụng <strong>Tệp (Files)</strong>.<br/>
-            3. Quay lại tab <strong>Sách của tôi</strong> → nhấn <strong>Mở tệp EPUB / PDF</strong> và chọn tệp vừa tải.
+          <div style="font-size:14px; font-weight:700; margin-bottom:6px;">Dán link File hoặc Thư mục Google Drive</div>
+          <div style="font-size:12px; color:var(--muted); line-height:1.45; margin-bottom:10px;">
+            Hỗ trợ link chia sẻ công khai (<em>Bất kỳ ai có đường liên kết</em>) cho <strong>tệp sách lẻ</strong> (<code>.epub</code>, <code>.mobi</code>, <code>.pdf</code>, <code>.txt</code>) hoặc <strong>thư mục chứa nhiều sách</strong>.
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <input id="input-gdrive-url" type="url" placeholder="https://drive.google.com/drive/folders/... hoặc .../file/d/..." class="eink-input" />
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" id="btn-gdrive-open" class="eink-btn active" style="flex:1; min-width:170px;">
+                📥 Mở File / Duyệt Thư mục
+              </button>
+              <button type="button" id="btn-gdrive-toggle-key" class="eink-btn" style="font-size:12px;">
+                🔑 API Key Thư mục
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Google Drive API Key Drawer for Listing Folders -->
+          <div id="gdrive-apikey-drawer" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--subtle-border);">
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Google Drive API Key (Dùng để liệt kê danh sách tệp trong Thư mục)</div>
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
+              <input id="input-gdrive-apikey" type="password" placeholder="AIzaSy..." class="eink-input" style="font-family:monospace;" />
+              <button type="button" id="btn-save-gdrive-apikey" class="eink-btn active" style="flex-shrink:0;">Lưu Key</button>
+            </div>
+            <div style="font-size:11px; color:var(--muted); line-height:1.5;">
+              <strong>Cách lấy miễn phí 1 phút:</strong> Vào <code>console.cloud.google.com</code> → Tạo dự án mới → Tìm & bật <strong>Google Drive API</strong> → Vào mục <strong>Credentials</strong> → <strong>Create Credentials → API key</strong> rồi dán vào ô trên.
+            </div>
           </div>
         </div>
-        <div id="epub-sources-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+        <!-- Progress Bar for Google Drive Download/Listing -->
+        <div id="gdrive-status-box" class="section-box hidden" style="background-color:var(--bg);">
+          <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px;">
+            <span id="gdrive-status-text">Đang kết nối Google Drive...</span>
+            <span id="gdrive-status-pct" style="font-family:monospace;">...</span>
+          </div>
+          <div style="width:100%; height:8px; background-color:var(--surface); border:1.5px solid var(--border); border-radius:4px; overflow:hidden;">
+            <div id="gdrive-status-bar" style="height:100%; width:35%; background-color:var(--fg);"></div>
+          </div>
+        </div>
+
+        <!-- Saved Google Drive Folders -->
+        <div id="gdrive-saved-folders-section" class="hidden" style="margin-bottom:14px;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Thư mục Drive đã lưu</div>
+          <div id="gdrive-saved-folders-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+
+        <!-- Folder File Listing Results -->
+        <div id="gdrive-folder-results-section" class="hidden">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <strong id="gdrive-folder-title" style="font-size:14px;">Danh sách sách trong thư mục</strong>
+            <span id="gdrive-folder-count" style="font-size:12px; font-family:monospace; color:var(--muted);">0 tệp</span>
+          </div>
+          <div id="gdrive-files-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
       </div>
     </div>
 
@@ -1149,7 +1204,7 @@
         } catch (_) {}
       }
 
-      const IDB_NAME = 'EInkReaderDB_v6';
+      const IDB_NAME = 'EInkReaderDB_v7';
       const IDB_VERSION = 1;
       const STORE_BOOKS = 'books';
       const STORE_PDF_BLOBS = 'pdfBlobs';
@@ -1283,7 +1338,6 @@
       const VN_ALL_VOWELS = 'aăâeêioôơuưy' + VN_ACCENTED_VOWELS;
       const VN_ALL_CHARS = VN_ALL_VOWELS + VN_ALL_VOWELS.toUpperCase() + 'bcdfghklmnpqrstvwxzdđBCDFGHKLMNPQRSTVWXZDĐ';
 
-      // TCVN3 (ABC) -> Unicode mapping
       const TCVN3_MAP = {
         'µ': 'à', '¸': 'á', '¶': 'ả', '·': 'ã', '¹': 'ạ',
         '¨': 'ă', '»': 'ằ', '¾': 'ắ', '¼': 'ẳ', '½': 'ẵ', 'Æ': 'ặ',
@@ -1301,7 +1355,6 @@
         '¡': 'Ă', '¢': 'Â', '£': 'Ê', '¤': 'Ô', '¥': 'Ơ', '¦': 'Ư'
       };
 
-      // VNI-Windows multi-char & single-char sequences -> Unicode
       const VNI_SEQUENCES = [
         ['aø', 'à'], ['aù', 'á'], ['aû', 'ả'], ['aõ', 'ã'], ['aï', 'ạ'],
         ['aê', 'ă'], ['aè', 'ằ'], ['aé', 'ắ'], ['aú', 'ẳ'], ['aü', 'ẵ'], ['aë', 'ặ'],
@@ -1330,7 +1383,6 @@
         ['YØ', 'Ỳ'], ['YÙ', 'Ý'], ['YÛ', 'Ỷ'], ['YÕ', 'Ỹ'], ['Î', 'Ỵ']
       ].sort((a, b) => b[0].length - a[0].length);
 
-      // UTF-8 double-encoded as Latin-1 / Windows-1252 Mojibake pairs
       const MOJIBAKE_PAIRS = [
         ['Ã¡', 'á'], ['Ã ', 'à'], ['áº£', 'ả'], ['Ã£', 'ã'], ['áº¡', 'ạ'],
         ['Äƒ', 'ă'], ['áº±', 'ằ'], ['áº¯', 'ắ'], ['áº³', 'ẳ'], ['áºµ', 'ẵ'], ['áº·', 'ặ'],
@@ -1355,22 +1407,18 @@
       function repairLegacyVietnameseEncodings(text) {
         let out = text;
 
-        // 1. Repair UTF-8 Mojibake if detected
         if (/(?:Ã[ ¡¢£¨©ª¬­²³´µ¹º¼½]|Ä[ƒ‘\u0090\u0091]|Æ[¡°¯]|áº|á»|â€)/.test(out)) {
           for (const [bad, good] of MOJIBAKE_PAIRS) {
             if (out.includes(bad)) out = out.split(bad).join(good);
           }
         }
 
-        // 2. Detect & convert TCVN3 (ABC) legacy encoding
-        // TCVN3 uses ®, ©, ª, «, ¬, ­, µ, ¸, ¹ inside lowercase Vietnamese words
         const tcvnMatches = out.match(/[bcdfghklmnpqrstvwxz®][µ¸¶·¹¨»¾¼½Æ©ÇÊÈÉËÌÐÎÏÑªÒÕÓÔÖ×ÝØÜÞßãáâä«åèæçé¬êíëìîïóñòô­õøö÷ùúýûüþ]|[®§¡¢£¤¥¦]/g);
         const alreadyUnicodeVn = out.match(/[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/gi);
         if (tcvnMatches && tcvnMatches.length >= 4 && (!alreadyUnicodeVn || tcvnMatches.length > alreadyUnicodeVn.length * 1.5)) {
           out = out.replace(/[µ¸¶·¹¨»¾¼½Æ©ÇÊÈÉË®§ÌÐÎÏÑªÒÕÓÔÖ×ÝØÜÞßãáâä«åèæçé¬êíëìîïóñòô­õøö÷ùúýûüþ¡¢£¤¥¦]/g, ch => TCVN3_MAP[ch] || ch);
         }
 
-        // 3. Detect & convert VNI-Windows legacy encoding (aø, aù, ñ, ö, ô, aâ, eâ, oâ)
         const vniMatches = out.match(/(?:[aeouy][øùûõï]|[aeo][âàáåãä]|[ôö][øùûõï]|[a][êèéúüë]|\bñ[aăâeêioôơuưy])/gi);
         if (vniMatches && vniMatches.length >= 4 && (!alreadyUnicodeVn || vniMatches.length > alreadyUnicodeVn.length * 1.5)) {
           for (const [vni, uni] of VNI_SEQUENCES) {
@@ -1398,12 +1446,10 @@
         `(^|[\\s(\\[{"'“‘«—–-])((?:ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu|[bcdfghklmnpqrstvwxzđ])?[${VN_ALL_VOWELS}${VN_ALL_VOWELS.toUpperCase()}]+)\\s+([${VN_ACCENTED_VOWELS}${VN_ACCENTED_VOWELS.toUpperCase()}][${VN_ALL_VOWELS}${VN_ALL_VOWELS.toUpperCase()}]*)`,
         'gi'
       );
-      // Join isolated single consonants/vowel fragments separated inside a word (e.g. "l ị ch" -> "lịch", "th ự c" -> "thực")
       const RE_ISOLATED_ONSET_NUCLEUS = new RegExp(
         `(^|[\\s(\\[{"'“‘«—–-])(ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu|[bcdfghklmnpqrstvwxzđ])\\s+([${VN_ACCENTED_VOWELS}${VN_ACCENTED_VOWELS.toUpperCase()}])\\s+(ng|nh|ch|[cmnptiouy])(?=$|[\\s.,;:!?\\)\\]}"'”’»—–-])`,
         'gi'
       );
-      // Join unaccented split syllable with common Vietnamese onset + vowel + coda (e.g., "th a nh" -> "thanh", "tr o ng" -> "trong", "nh â n" -> "nhân")
       const RE_UNACCENTED_SPLIT_SYLLABLE = new RegExp(
         `(^|[\\s(\\[{"'“‘«—–-])(ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu)\\s+([aăâeêioôơuưy])\\s+(ng|nh|ch|[cmnpt])(?=$|[\\s.,;:!?\\)\\]}"'”’»—–-])`,
         'gi'
@@ -1412,21 +1458,14 @@
       function repairUniversalVietnameseText(str) {
         if (!str || typeof str !== 'string') return str || '';
 
-        // Step 1: Clean invisible characters, soft hyphens, non-breaking spaces
         let out = str
           .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
           .replace(/\u00A0/g, ' ');
 
-        // Step 2: Repair Mojibake, TCVN3, and VNI legacy encodings
         out = repairLegacyVietnameseEncodings(out);
-
-        // Step 3: Normalize to NFC and recombine spaced combining diacritics
         out = out.normalize('NFC').replace(RE_COMBINING_MARKS, '$1').normalize('NFC');
-
-        // Step 4: Fix line-wrap hyphenation across newlines (e.g. "người-\n ta" -> "người ta")
         out = out.replace(new RegExp(`([${VN_ALL_CHARS}])-\\s*\\n\\s*([${VN_ALL_CHARS}])`, 'g'), '$1$2');
 
-        // Step 5: Multi-pass Vietnamese syllable re-joining
         for (let pass = 0; pass < 4; pass++) {
           const prev = out;
           out = out.replace(RE_ISOLATED_ONSET_NUCLEUS, '$1$2$3$4');
@@ -1438,7 +1477,6 @@
           if (out === prev) break;
         }
 
-        // Step 6: Clean punctuation & whitespace spacing
         return out
           .replace(/[ \t]{2,}/g, ' ')
           .replace(/\s+([,.;:!?%\]\)}”’»…])/g, '$1')
@@ -1447,31 +1485,22 @@
           .trim();
       }
 
-      // Backward-compatible alias
       function fixVietnameseText(str) {
         return repairUniversalVietnameseText(str);
       }
 
-      // Smart byte-buffer decoder supporting UTF-8, UTF-16LE/BE, Windows-1258 & Windows-1252
       function decodeSmartVietnameseBuffer(arrayBuffer) {
         const bytes = new Uint8Array(arrayBuffer);
         if (bytes.length >= 2) {
-          if (bytes[0] === 0xFF && bytes[1] === 0xFE) {
-            return new TextDecoder('utf-16le').decode(bytes.subarray(2));
-          }
-          if (bytes[0] === 0xFE && bytes[1] === 0xFF) {
-            return new TextDecoder('utf-16be').decode(bytes.subarray(2));
-          }
+          if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+          if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes.subarray(2));
         }
         if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
           return new TextDecoder('utf-8').decode(bytes.subarray(3));
         }
-
-        // Try strict UTF-8 first
         try {
           return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
         } catch (_) {
-          // Fallback to Windows-1258 (Vietnamese ANSI) or Windows-1252
           try {
             return new TextDecoder('windows-1258').decode(bytes);
           } catch (__) {
@@ -1507,41 +1536,8 @@
       }
 
       /* ----------------------------------------------------------------------
-         4. UPDATED WORKING FREE EPUB SOURCES & SAMPLE BOOKS
+         4. SAMPLE BOOKS & GOOGLE DRIVE PARSING / FETCHING HELPERS
          ---------------------------------------------------------------------- */
-      const FREE_EPUB_SOURCES = [
-        {
-          name: 'Wikisource Tiếng Việt',
-          url: 'https://vi.wikisource.org',
-          badge: 'Tiếng Việt',
-          description: 'Kho văn học Việt Nam kinh điển (Nam Cao, Vũ Trọng Phụng, Ngô Tất Tố...) cho phép tải trực tiếp dạng EPUB.'
-        },
-        {
-          name: 'DTV Ebook (Sách Việt)',
-          url: 'https://dtvebook.com',
-          badge: 'Tiếng Việt',
-          description: 'Thư viện sách EPUB/MOBI/PDF tiếng Việt đa dạng thể loại văn học, kỹ năng, lịch sử, tải miễn phí không cần tài khoản.'
-        },
-        {
-          name: 'Standard Ebooks',
-          url: 'https://standardebooks.org',
-          badge: 'Quốc tế',
-          description: 'Tác phẩm văn học kinh điển thế giới định dạng EPUB chuẩn mực, trình bày sắc nét.'
-        },
-        {
-          name: 'Project Gutenberg',
-          url: 'https://www.gutenberg.org',
-          badge: 'Quốc tế',
-          description: 'Hơn 70.000 đầu sách EPUB miễn phí bản quyền (chọn mục EPUB3 no images để tải nhanh).'
-        },
-        {
-          name: "Anna's Archive",
-          url: 'https://annas-archive.org',
-          badge: 'Tổng hợp',
-          description: 'Công cụ tìm kiếm sách EPUB/PDF lớn nhất thế giới hỗ trợ cả tiếng Việt và tiếng Anh.'
-        }
-      ];
-
       const BUILTIN_BOOKS = [
         {
           id: 'builtin-de-men',
@@ -1605,7 +1601,7 @@
       /* ----------------------------------------------------------------------
          5. APPLICATION STATE
          ---------------------------------------------------------------------- */
-      const STORAGE_KEY = 'eink_reader_state_v6';
+      const STORAGE_KEY = 'eink_reader_state_v7';
 
       const DEFAULT_SETTINGS = {
         theme: 'classic',
@@ -1625,7 +1621,9 @@
         azureKey: '',
         azureVoice: 'vi-VN-HoaiMyNeural',
         openaiKey: '',
-        openaiVoice: 'nova'
+        openaiVoice: 'nova',
+        gdriveApiKey: '',
+        gdriveFolders: []
       };
 
       const state = {
@@ -1660,6 +1658,8 @@
         blackoutActive: false
       };
 
+      const TTS_SPEED_STEPS = [0.8, 0.9, 1.0, 1.1, 1.25, 1.5];
+
       let activePdfDoc = null;
       let activePdfBookId = null;
       let pdfZoomScale = 1.0;
@@ -1683,6 +1683,9 @@
         pdfZoomLabel: document.getElementById('pdf-zoom-label'),
         btnPdfModeSwitch: document.getElementById('btn-pdf-mode-switch'),
         pdfSettingsSection: document.getElementById('pdf-settings-section'),
+        tapZoneLeft: document.getElementById('tap-zone-left'),
+        tapZoneCenter: document.getElementById('tap-zone-center'),
+        tapZoneRight: document.getElementById('tap-zone-right'),
         footerPageSummary: document.getElementById('footer-page-summary'),
         footerClock: document.getElementById('footer-clock'),
         btnBookmarkInline: document.getElementById('btn-bookmark-inline'),
@@ -1794,7 +1797,6 @@
         const avgCharWidth = fontSize * (state.settings.font === 'mono' ? 0.62 : 0.48);
         const charsPerLine = Math.max(24, Math.floor(safeWidth / avgCharWidth));
 
-        // Snap page box height to exact multiple of lineHeightPx so lines NEVER clip mid-height
         el.pageContentBox.style.maxHeight = `${Math.floor(linesPerPage * lineHeightPx)}px`;
 
         const temp = document.createElement('div');
@@ -1811,7 +1813,7 @@
         let safetyIterations = 0;
 
         for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
-          if (++safetyIterations > 2000) break;
+          if (++safetyIterations > 2500) break;
           const block = blocks[bIdx];
           const tag = block.tagName.toLowerCase();
           const text = block.textContent.replace(/\s+/g, ' ').trim();
@@ -1830,13 +1832,12 @@
             currentPageBlocks.push(`<${tag}>${escapeHtml(text)}</${tag}>`);
             usedLines += blockLines;
           } else {
-            // Split long paragraph across pages cleanly at word boundaries
             const words = text.split(' ');
             let chunkWords = [];
             let isFirstChunk = true;
 
             for (let w = 0; w < words.length; w++) {
-              if (++safetyIterations > 2000) break;
+              if (++safetyIterations > 2500) break;
               chunkWords.push(words[w]);
               const chunkStr = chunkWords.join(' ');
               const chunkLines = Math.ceil(chunkStr.length / effectiveCharsPerLine) + 0.5;
@@ -1890,6 +1891,12 @@
           pagination.pageTurnCounter = 0;
           triggerEInkRefresh(false);
         }
+      }
+
+      function syncTapZonesVisibility(enableTapZones) {
+        el.tapZoneLeft.classList.toggle('hidden', !enableTapZones);
+        el.tapZoneCenter.classList.toggle('hidden', !enableTapZones);
+        el.tapZoneRight.classList.toggle('hidden', !enableTapZones);
       }
 
       function applySettingsToDOM() {
@@ -2018,6 +2025,7 @@
         el.pdfZoomControls.classList.add('hidden');
 
         if (isPdfCanvasActive()) {
+          syncTapZonesVisibility(false);
           el.pdfCanvasViewport.classList.add('active-pdf-view');
           el.pdfZoomControls.classList.remove('hidden');
           pagination.currentPage = Math.max(0, (prog.pdfPage || 1) - 1);
@@ -2032,6 +2040,7 @@
         el.runningChapterTitle.textContent = chapter.title;
 
         if (state.settings.mode === 'scroll') {
+          syncTapZonesVisibility(false);
           el.scrollViewport.classList.remove('hidden');
           el.scrollContent.innerHTML = chapter.html;
           el.scrollChapLabel.textContent = `Chương ${prog.chapterIndex + 1} / ${book.chapters.length}`;
@@ -2041,9 +2050,13 @@
             updateStatusBar();
             updateBookmarkIndicator();
           });
+          if (ttsState.isPlaying || ttsState.barOpen) {
+            buildSentencesForCurrentView(false);
+          }
           return;
         }
 
+        syncTapZonesVisibility(true);
         el.paginatedViewport.classList.remove('hidden');
         const pages = buildDeterministicPages(chapter.html);
         pagination.pages = pages;
@@ -2143,7 +2156,7 @@
       }
 
       /* ----------------------------------------------------------------------
-         9. BOOKMARKS, TOC, LIBRARY & FILE PARSERS
+         9. BOOKMARKS, TOC, LIBRARY & MULTI-FORMAT FILE PARSERS
          ---------------------------------------------------------------------- */
       function getBookBookmarks(bookId) {
         if (!state.bookmarks[bookId]) state.bookmarks[bookId] = [];
@@ -2278,25 +2291,344 @@
         });
       }
 
-      function renderFreeEpubSources() {
-        const container = document.getElementById('epub-sources-list');
-        if (!container) return;
-        container.innerHTML = '';
-        FREE_EPUB_SOURCES.forEach(src => {
-          const card = document.createElement('div');
-          card.style.cssText = 'background-color:var(--bg); border:1.5px solid var(--border); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px;';
-          card.innerHTML = `
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <div>
-                <span style="font-size:11px; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">${escapeHtml(src.badge)}</span>
-                <strong style="font-size:15px; margin-left:6px;">${escapeHtml(src.name)}</strong>
-              </div>
-              <a href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer" class="eink-btn active" style="font-size:12px; flex-shrink:0;">Mở kho ↗</a>
+      /* ----------------------------------------------------------------------
+         9A. GOOGLE DRIVE LINK PARSER, FOLDER LISTER & DIRECT DOWNLOADER
+         ---------------------------------------------------------------------- */
+      function parseGoogleDriveLink(rawUrl) {
+        const input = (rawUrl || '').trim();
+        if (!input) return null;
+
+        // Match Google Drive Folder URL: /folders/{id}
+        const folderMatch = input.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+        if (folderMatch) {
+          return { type: 'folder', id: folderMatch[1] };
+        }
+
+        // Match Google Drive File URL: /file/d/{id}, /d/{id}, or ?id={id}
+        const filePathMatch = input.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]{10,})/);
+        if (filePathMatch) {
+          return { type: 'file', id: filePathMatch[1] };
+        }
+
+        const queryIdMatch = input.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+        if (queryIdMatch) {
+          return { type: 'file', id: queryIdMatch[1] };
+        }
+
+        // Raw ID fallback
+        if (/^[a-zA-Z0-9_-]{15,}$/.test(input)) {
+          return { type: 'file', id: input };
+        }
+
+        return null;
+      }
+
+      function detectBookExtensionFromBytesAndHeaders(arrayBuffer, contentDisposition = '', contentType = '', fallbackName = 'Sach_Google_Drive') {
+        let fileName = fallbackName;
+        const fnStarMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+        const fnMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+        if (fnStarMatch && fnStarMatch[1]) {
+          try { fileName = decodeURIComponent(fnStarMatch[1].trim()); } catch (_) { fileName = fnStarMatch[1].trim(); }
+        } else if (fnMatch && fnMatch[1]) {
+          fileName = fnMatch[1].trim();
+        }
+
+        const bytes = new Uint8Array(arrayBuffer.slice(0, 128));
+        const headerAscii = String.fromCharCode(...bytes.slice(0, Math.min(80, bytes.length)));
+
+        // Check if Google Drive returned an HTML warning/login page instead of binary book
+        if (/^\s*<(?:!doctype|html)/i.test(headerAscii)) {
+          throw new Error('Không thể tải trực tiếp tệp này (tệp chưa bật chia sẻ công khai "Bất kỳ ai có đường liên kết" hoặc vượt quá giới hạn quét virus của Google Drive).');
+        }
+
+        // Magic bytes detection
+        if (bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+          if (!/\.pdf$/i.test(fileName)) fileName += '.pdf';
+          return { fileName, ext: 'pdf' };
+        }
+        if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) {
+          if (!/\.epub$/i.test(fileName)) fileName += '.epub';
+          return { fileName, ext: 'epub' };
+        }
+        if (bytes.length >= 68 && String.fromCharCode(...bytes.slice(60, 68)) === 'BOOKMOBI') {
+          if (!/\.(mobi|prc|azw)$/i.test(fileName)) fileName += '.mobi';
+          return { fileName, ext: 'mobi' };
+        }
+
+        if (!/\.(pdf|epub|mobi|prc|azw|txt|md)$/i.test(fileName)) {
+          if (contentType.includes('pdf')) fileName += '.pdf';
+          else if (contentType.includes('epub')) fileName += '.epub';
+          else if (contentType.includes('mobipocket')) fileName += '.mobi';
+          else fileName += '.txt';
+        }
+        return { fileName, ext: fileName.split('.').pop().toLowerCase() };
+      }
+
+      async function downloadGoogleDriveFileAndOpen(fileId, knownName = '', knownMime = '') {
+        const statusBox = document.getElementById('gdrive-status-box');
+        const statusText = document.getElementById('gdrive-status-text');
+        const statusPct = document.getElementById('gdrive-status-pct');
+        const statusBar = document.getElementById('gdrive-status-bar');
+
+        statusBox.classList.remove('hidden');
+        statusText.textContent = `Đang tải "${knownName || 'tệp từ Google Drive'}"...`;
+        statusPct.textContent = '25%';
+        statusBar.style.width = '25%';
+
+        try {
+          const apiKey = (state.settings.gdriveApiKey || '').trim();
+          const endpoints = [];
+          if (apiKey) {
+            endpoints.push(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&key=${encodeURIComponent(apiKey)}`);
+          }
+          const directDriveUrl = `https://drive.google.com/uc?export=download&confirm=t&id=${encodeURIComponent(fileId)}`;
+          endpoints.push(directDriveUrl);
+          endpoints.push(`https://corsproxy.io/?${encodeURIComponent(directDriveUrl)}`);
+          endpoints.push(`https://api.allorigins.win/raw?url=${encodeURIComponent(directDriveUrl)}`);
+
+          let arrayBuffer = null;
+          let contentDisposition = '';
+          let contentType = knownMime || '';
+          let lastError = null;
+
+          for (let i = 0; i < endpoints.length; i++) {
+            try {
+              statusText.textContent = i === 0
+                ? `Đang tải "${knownName || 'tệp từ Google Drive'}"...`
+                : `Đang thử kênh kết nối dự phòng (${i}/${endpoints.length - 1})...`;
+              statusPct.textContent = `${25 + i * 15}%`;
+              statusBar.style.width = `${25 + i * 15}%`;
+
+              const res = await fetch(endpoints[i]);
+              if (!res.ok) {
+                lastError = new Error(`Máy chủ phản hồi mã lỗi ${res.status}`);
+                continue;
+              }
+              const buf = await res.arrayBuffer();
+              if (!buf || buf.byteLength < 16) continue;
+
+              const cd = res.headers.get('content-disposition') || '';
+              const ct = res.headers.get('content-type') || knownMime || '';
+              // Validate not an HTML error page
+              const probe = new Uint8Array(buf.slice(0, 64));
+              const probeStr = String.fromCharCode(...probe);
+              if (/^\s*<(?:!doctype|html)/i.test(probeStr)) {
+                lastError = new Error('Tệp chưa bật quyền chia sẻ công khai "Bất kỳ ai có đường liên kết".');
+                continue;
+              }
+
+              arrayBuffer = buf;
+              contentDisposition = cd;
+              contentType = ct;
+              break;
+            } catch (err) {
+              lastError = err;
+            }
+          }
+
+          if (!arrayBuffer) {
+            throw lastError || new Error('Không thể tải tệp từ Google Drive. Hãy kiểm tra quyền chia sẻ công khai của tệp.');
+          }
+
+          const detected = detectBookExtensionFromBytesAndHeaders(
+            arrayBuffer,
+            contentDisposition,
+            contentType,
+            knownName || `GoogleDrive_${fileId.slice(0, 6)}`
+          );
+
+          statusText.textContent = `Đang nhập "${detected.fileName}" vào thư viện...`;
+          statusPct.textContent = '85%';
+          statusBar.style.width = '85%';
+
+          const fileObj = new File([arrayBuffer], detected.fileName, { type: contentType || 'application/octet-stream' });
+          await handleFileUpload(fileObj);
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Lỗi tải tệp Google Drive');
+        } finally {
+          setTimeout(() => statusBox.classList.add('hidden'), 600);
+        }
+      }
+
+      function formatBytesHuman(bytes) {
+        const n = Number(bytes);
+        if (!n || isNaN(n)) return '';
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function saveGoogleDriveFolderBookmark(folderId, folderName) {
+        if (!Array.isArray(state.settings.gdriveFolders)) state.settings.gdriveFolders = [];
+        const existing = state.settings.gdriveFolders.find(f => f.id === folderId);
+        if (existing) {
+          if (folderName) existing.name = folderName;
+          existing.updatedAt = Date.now();
+        } else {
+          state.settings.gdriveFolders.unshift({
+            id: folderId,
+            name: folderName || `Thư mục Drive (${folderId.slice(0, 8)}...)`,
+            updatedAt: Date.now()
+          });
+        }
+        saveState();
+        renderSavedGoogleDriveFolders();
+      }
+
+      function renderSavedGoogleDriveFolders() {
+        const section = document.getElementById('gdrive-saved-folders-section');
+        const listEl = document.getElementById('gdrive-saved-folders-list');
+        if (!section || !listEl) return;
+
+        const folders = state.settings.gdriveFolders || [];
+        if (folders.length === 0) {
+          section.classList.add('hidden');
+          return;
+        }
+
+        section.classList.remove('hidden');
+        listEl.innerHTML = '';
+        folders.forEach(folder => {
+          const row = document.createElement('div');
+          row.style.cssText = 'background-color:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;';
+          row.innerHTML = `
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📁 ${escapeHtml(folder.name)}</div>
+              <div style="font-size:11px; font-family:monospace; color:var(--muted);">ID: ${escapeHtml(folder.id)}</div>
             </div>
-            <div style="font-size:12px; color:var(--muted); line-height:1.45;">${escapeHtml(src.description)}</div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="btn-open-saved-folder eink-btn active" style="font-size:12px;">Mở thư mục</button>
+              <button type="button" class="btn-del-saved-folder eink-btn eink-btn-compact" style="font-size:12px;">✕</button>
+            </div>
           `;
-          container.appendChild(card);
+          row.querySelector('.btn-open-saved-folder').addEventListener('click', () => {
+            document.getElementById('input-gdrive-url').value = `https://drive.google.com/drive/folders/${folder.id}`;
+            listGoogleDriveFolder(folder.id);
+          });
+          row.querySelector('.btn-del-saved-folder').addEventListener('click', () => {
+            state.settings.gdriveFolders = state.settings.gdriveFolders.filter(f => f.id !== folder.id);
+            saveState();
+            renderSavedGoogleDriveFolders();
+          });
+          listEl.appendChild(row);
         });
+      }
+
+      async function listGoogleDriveFolder(folderId) {
+        const statusBox = document.getElementById('gdrive-status-box');
+        const statusText = document.getElementById('gdrive-status-text');
+        const statusPct = document.getElementById('gdrive-status-pct');
+        const statusBar = document.getElementById('gdrive-status-bar');
+        const resultsSection = document.getElementById('gdrive-folder-results-section');
+        const filesListEl = document.getElementById('gdrive-files-list');
+        const folderTitleEl = document.getElementById('gdrive-folder-title');
+        const folderCountEl = document.getElementById('gdrive-folder-count');
+
+        const apiKey = (state.settings.gdriveApiKey || '').trim();
+        if (!apiKey) {
+          document.getElementById('gdrive-apikey-drawer').classList.remove('hidden');
+          saveGoogleDriveFolderBookmark(folderId, '');
+          showToast('Vui lòng nhập Google Drive API Key miễn phí để liệt kê các tệp trong thư mục!');
+          return;
+        }
+
+        statusBox.classList.remove('hidden');
+        statusText.textContent = 'Đang lấy danh sách sách trong thư mục Google Drive...';
+        statusPct.textContent = '50%';
+        statusBar.style.width = '50%';
+
+        try {
+          // Fetch folder metadata for name
+          let folderName = `Thư mục Drive (${folderId.slice(0, 8)}...)`;
+          try {
+            const metaRes = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name&key=${encodeURIComponent(apiKey)}`);
+            if (metaRes.ok) {
+              const metaJson = await metaRes.json();
+              if (metaJson && metaJson.name) folderName = metaJson.name;
+            }
+          } catch (_) {}
+
+          const query = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+          const fields = encodeURIComponent('files(id,name,mimeType,size,modifiedTime)');
+          const listUrl = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&orderBy=name&pageSize=100&key=${encodeURIComponent(apiKey)}`;
+
+          const res = await fetch(listUrl);
+          const data = await res.json();
+          if (!res.ok) {
+            const apiMsg = data && data.error && data.error.message ? data.error.message : `Lỗi Google Drive API (${res.status})`;
+            throw new Error(apiMsg);
+          }
+
+          saveGoogleDriveFolderBookmark(folderId, folderName);
+
+          const allItems = Array.isArray(data.files) ? data.files : [];
+          const supportedItems = allItems.filter(item => {
+            if (item.mimeType === 'application/vnd.google-apps.folder') return true;
+            return /\.(epub|mobi|prc|azw|pdf|txt|md)$/i.test(item.name || '');
+          });
+
+          resultsSection.classList.remove('hidden');
+          folderTitleEl.textContent = `📁 ${folderName}`;
+          folderCountEl.textContent = `${supportedItems.length} mục`;
+          filesListEl.innerHTML = '';
+
+          if (supportedItems.length === 0) {
+            filesListEl.innerHTML = `<div class="section-box" style="font-size:13px; color:var(--muted); text-align:center;">Không tìm thấy tệp sách (.epub, .mobi, .pdf, .txt, .md) nào trong thư mục này.</div>`;
+          } else {
+            supportedItems.forEach(item => {
+              const isSubFolder = item.mimeType === 'application/vnd.google-apps.folder';
+              const ext = isSubFolder ? 'THƯ MỤC' : (item.name.split('.').pop() || 'FILE').toUpperCase();
+              const sizeStr = isSubFolder ? '' : formatBytesHuman(item.size);
+
+              const card = document.createElement('div');
+              card.style.cssText = 'background-color:var(--bg); border:1.5px solid var(--border); border-radius:10px; padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px;';
+              card.innerHTML = `
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">${escapeHtml(ext)}</span>
+                    ${sizeStr ? `<span style="font-size:11px; font-family:monospace; color:var(--muted);">${escapeHtml(sizeStr)}</span>` : ''}
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">${isSubFolder ? '📁 ' : ''}${escapeHtml(item.name)}</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  ${isSubFolder ? 'Mở thư mục' : 'Đọc ngay'}
+                </button>
+              `;
+
+              card.querySelector('.btn-gdrive-item-action').addEventListener('click', () => {
+                if (isSubFolder) {
+                  document.getElementById('input-gdrive-url').value = `https://drive.google.com/drive/folders/${item.id}`;
+                  listGoogleDriveFolder(item.id);
+                } else {
+                  downloadGoogleDriveFileAndOpen(item.id, item.name, item.mimeType);
+                }
+              });
+
+              filesListEl.appendChild(card);
+            });
+          }
+
+          statusPct.textContent = '100%';
+          statusBar.style.width = '100%';
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Không thể truy cập thư mục Google Drive');
+        } finally {
+          setTimeout(() => statusBox.classList.add('hidden'), 500);
+        }
+      }
+
+      async function handleGoogleDriveUrlSubmit() {
+        const rawUrl = document.getElementById('input-gdrive-url').value;
+        const parsed = parseGoogleDriveLink(rawUrl);
+        if (!parsed) {
+          showToast('Link Google Drive không hợp lệ. Hãy dán link chia sẻ File hoặc Thư mục.');
+          return;
+        }
+        if (parsed.type === 'folder') {
+          await listGoogleDriveFolder(parsed.id);
+        } else {
+          await downloadGoogleDriveFileAndOpen(parsed.id);
+        }
       }
 
       function renderLibrary() {
@@ -2442,13 +2774,9 @@
         if (cacheOffset + 1024 > huffRec.length || baseOffset + 256 > huffRec.length) return null;
 
         const dict1 = new Uint32Array(256);
-        for (let i = 0; i < 256; i++) {
-          dict1[i] = hView.getUint32(cacheOffset + i * 4, false);
-        }
+        for (let i = 0; i < 256; i++) dict1[i] = hView.getUint32(cacheOffset + i * 4, false);
         const dict2 = new Uint32Array(64);
-        for (let i = 0; i < 64; i++) {
-          dict2[i] = hView.getUint32(baseOffset + i * 4, false);
-        }
+        for (let i = 0; i < 64; i++) dict2[i] = hView.getUint32(baseOffset + i * 4, false);
 
         const slices = [];
         for (let c = 1; c < huffCount; c++) {
@@ -2568,6 +2896,156 @@
           }
         }
       }
+
+      function parseMobiFile(arrayBuffer, fileName) {
+        const bytes = new Uint8Array(arrayBuffer);
+        if (bytes.length < 100) throw new Error('Tệp MOBI quá nhỏ hoặc bị hỏng.');
+        const view = new DataView(arrayBuffer);
+        const numRecords = view.getUint16(76, false);
+        if (numRecords < 2 || 78 + numRecords * 8 > bytes.length) {
+          throw new Error('Cấu trúc tệp MOBI/PRC không hợp lệ.');
+        }
+
+        const offsets = [];
+        for (let i = 0; i < numRecords; i++) {
+          offsets.push(view.getUint32(78 + i * 8, false));
+        }
+        offsets.push(bytes.length);
+
+        const records = [];
+        for (let i = 0; i < numRecords; i++) {
+          const start = offsets[i];
+          const end = Math.min(offsets[i + 1], bytes.length);
+          records.push(bytes.subarray(start, Math.max(start, end)));
+        }
+
+        const rec0 = records[0];
+        if (rec0.length < 32) throw new Error('Thiếu tiêu đề PalmDOC trong tệp MOBI.');
+        const r0View = new DataView(rec0.buffer, rec0.byteOffset, rec0.byteLength);
+
+        const compression = r0View.getUint16(0, false);
+        const textRecordCount = r0View.getUint16(8, false);
+        const encryptionType = r0View.getUint16(12, false);
+        if (encryptionType !== 0) {
+          throw new Error('Tệp MOBI này có khóa bản quyền DRM nên không thể mở.');
+        }
+
+        let textEncoding = 65001;
+        let extraDataFlags = 0;
+        let huffIndex = 0;
+        let huffCount = 0;
+        let bookTitle = fileName.replace(/\.(mobi|prc|azw)$/i, '');
+        let bookAuthor = 'Tác giả MOBI';
+
+        if (rec0.length >= 132 && String.fromCharCode(...rec0.slice(16, 20)) === 'MOBI') {
+          const mobiHeaderLen = r0View.getUint32(20, false);
+          textEncoding = r0View.getUint32(28, false) || 65001;
+          const fullNameOffset = r0View.getUint32(84, false);
+          const fullNameLength = r0View.getUint32(88, false);
+          if (fullNameOffset > 0 && fullNameLength > 0 && fullNameOffset + fullNameLength <= rec0.length) {
+            const rawTitle = decodeMobiBytes(rec0.subarray(fullNameOffset, fullNameOffset + fullNameLength), textEncoding).trim();
+            if (rawTitle) bookTitle = rawTitle;
+          }
+
+          if (mobiHeaderLen >= 228 && rec0.length >= 244) {
+            huffIndex = r0View.getUint32(112, false);
+            huffCount = r0View.getUint32(116, false);
+            extraDataFlags = r0View.getUint16(242, false);
+          }
+
+          const exthFlags = r0View.getUint32(128, false);
+          const exthOffset = 16 + mobiHeaderLen;
+          if ((exthFlags & 0x40) !== 0 && exthOffset + 12 <= rec0.length && String.fromCharCode(...rec0.slice(exthOffset, exthOffset + 4)) === 'EXTH') {
+            const exthCount = r0View.getUint32(exthOffset + 8, false);
+            let pos = exthOffset + 12;
+            for (let k = 0; k < exthCount && pos + 8 <= rec0.length; k++) {
+              const recType = r0View.getUint32(pos, false);
+              const recLen = r0View.getUint32(pos + 4, false);
+              if (recLen < 8 || pos + recLen > rec0.length) break;
+              const valBytes = rec0.subarray(pos + 8, pos + recLen);
+              if (recType === 100) {
+                const a = decodeMobiBytes(valBytes, textEncoding).trim();
+                if (a) bookAuthor = a;
+              } else if (recType === 503) {
+                const t = decodeMobiBytes(valBytes, textEncoding).trim();
+                if (t) bookTitle = t;
+              }
+              pos += recLen;
+            }
+          }
+        }
+
+        const huffDecoder = compression === 17480 ? createHuffCdicDecoder(records, huffIndex, huffCount) : null;
+        if (compression === 17480 && !huffDecoder) {
+          throw new Error('Không giải mã được định dạng nén HuffCDIC của tệp MOBI này.');
+        }
+
+        const maxRec = Math.min(textRecordCount, records.length - 1);
+        const textChunks = [];
+        for (let r = 1; r <= maxRec; r++) {
+          const cleanRec = stripTrailingExtraBytes(records[r], extraDataFlags);
+          let decompressed;
+          if (compression === 1) decompressed = cleanRec;
+          else if (compression === 2) decompressed = decompressPalmDocLz77(cleanRec);
+          else if (compression === 17480) decompressed = huffDecoder(cleanRec);
+          else throw new Error(`Định dạng nén MOBI không hỗ trợ (${compression}).`);
+          textChunks.push(decodeMobiBytes(decompressed, textEncoding));
+        }
+
+        let rawHtml = textChunks.join('');
+        if (state.settings.autoRepairVietnamese) {
+          bookTitle = repairUniversalVietnameseText(bookTitle);
+          bookAuthor = repairUniversalVietnameseText(bookAuthor);
+          rawHtml = repairUniversalVietnameseText(rawHtml);
+        }
+
+        // Split into chapters via <mbp:pagebreak> or headings
+        const splitParts = rawHtml.split(/<mbp:pagebreak\s*\/?>/i).filter(part => part.replace(/<[^>]+>/g, '').trim().length > 30);
+        const parser = new DOMParser();
+        const chapters = [];
+
+        if (splitParts.length >= 2) {
+          splitParts.forEach((part, idx) => {
+            const doc = parser.parseFromString(`<div>${part}</div>`, 'text/html');
+            if (!doc || !doc.body) return;
+            doc.body.querySelectorAll('script, style, img, svg').forEach(n => n.remove());
+            const plain = doc.body.textContent.replace(/\s+/g, ' ').trim();
+            if (plain.length < 20) return;
+            const heading = doc.body.querySelector('h1, h2, h3, b, strong')?.textContent.trim();
+            const chapTitle = (heading && heading.length < 95 ? heading : `Phần ${idx + 1}`);
+            chapters.push({
+              title: state.settings.autoRepairVietnamese ? repairUniversalVietnameseText(chapTitle) : chapTitle,
+              html: doc.body.innerHTML
+            });
+          });
+        }
+
+        if (chapters.length === 0) {
+          const doc = parser.parseFromString(`<div>${rawHtml}</div>`, 'text/html');
+          doc.body.querySelectorAll('script, style, img, svg').forEach(n => n.remove());
+          const plainText = doc.body.textContent || rawHtml.replace(/<[^>]+>/g, '\n');
+          return {
+            id: 'mobi-' + Date.now(),
+            format: 'mobi',
+            addedAt: Date.now(),
+            title: bookTitle,
+            author: bookAuthor,
+            builtin: false,
+            chapters: parsePlainTextToChapters(plainText, bookTitle)
+          };
+        }
+
+        return {
+          id: 'mobi-' + Date.now(),
+          format: 'mobi',
+          addedAt: Date.now(),
+          title: bookTitle,
+          author: bookAuthor,
+          builtin: false,
+          chapters
+        };
+      }
+
       async function parseEpubFile(arrayBuffer, fileName) {
         const JSZip = await ensureJSZip();
         const zip = await JSZip.loadAsync(arrayBuffer);
@@ -2628,6 +3106,266 @@
         if (chapters.length === 0) throw new Error('Không trích xuất được nội dung từ tệp EPUB.');
         return { id: 'epub-' + Date.now(), format: 'epub', addedAt: Date.now(), title: bookTitle, author: bookAuthor, builtin: false, chapters };
       }
+
+      async function parsePdfFile(arrayBuffer, fileName, onProgress) {
+        const pdfjsLib = await ensurePdfJs();
+        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+        const totalPages = pdfDoc.numPages;
+
+        let bookTitle = fileName.replace(/\.pdf$/i, '');
+        let bookAuthor = 'Tài liệu PDF';
+        try {
+          const meta = await pdfDoc.getMetadata();
+          if (meta && meta.info) {
+            if (meta.info.Title && meta.info.Title.trim()) bookTitle = meta.info.Title.trim();
+            if (meta.info.Author && meta.info.Author.trim()) bookAuthor = meta.info.Author.trim();
+          }
+        } catch (_) {}
+
+        if (state.settings.autoRepairVietnamese) {
+          bookTitle = repairUniversalVietnameseText(bookTitle);
+          bookAuthor = repairUniversalVietnameseText(bookAuthor);
+        }
+
+        const chapters = [];
+        const PAGES_PER_SECTION = 12;
+        let sectionParagraphs = [];
+        let sectionStartPage = 1;
+        let totalExtractedChars = 0;
+
+        for (let p = 1; p <= totalPages; p++) {
+          if (onProgress) onProgress(p, totalPages);
+          const page = await pdfDoc.getPage(p);
+          const textContent = await page.getTextContent();
+          let lastY = null;
+          let lastEndX = null;
+          let currentLine = '';
+          const pageParagraphs = [];
+
+          for (const item of textContent.items) {
+            const str = item.str || '';
+            const tx = item.transform ? item.transform[4] : null;
+            const ty = item.transform ? item.transform[5] : null;
+            const fontSize = item.transform ? Math.abs(item.transform[0]) || 12 : 12;
+            const itemWidth = item.width || (str.length * fontSize * 0.45);
+
+            if (lastY !== null && ty !== null && Math.abs(ty - lastY) > fontSize * 1.15) {
+              if (currentLine.trim()) {
+                pageParagraphs.push(state.settings.autoRepairVietnamese ? repairUniversalVietnameseText(currentLine) : currentLine.trim());
+              }
+              currentLine = str;
+            } else {
+              const needsSpace = currentLine && str && !currentLine.endsWith(' ') && !str.startsWith(' ') &&
+                lastEndX !== null && tx !== null && (tx - lastEndX) > fontSize * 0.34;
+              currentLine += (needsSpace ? ' ' : '') + str;
+            }
+            lastY = ty;
+            lastEndX = tx !== null ? tx + itemWidth : null;
+          }
+
+          if (currentLine.trim()) {
+            pageParagraphs.push(state.settings.autoRepairVietnamese ? repairUniversalVietnameseText(currentLine) : currentLine.trim());
+          }
+
+          const pageTextLen = pageParagraphs.join('').length;
+          totalExtractedChars += pageTextLen;
+          sectionParagraphs.push(...pageParagraphs);
+
+          if (p % PAGES_PER_SECTION === 0 || p === totalPages) {
+            const label = sectionStartPage === p ? `Trang ${p}` : `Trang ${sectionStartPage} – ${p}`;
+            const html = sectionParagraphs.length > 0
+              ? `<h2>${escapeHtml(label)}</h2>${sectionParagraphs.map(line => `<p>${escapeHtml(line)}</p>`).join('')}`
+              : `<h2>${escapeHtml(label)}</h2><p class="no-indent">Trang PDF dạng hình ảnh/scan. Hãy bấm nút <strong>Trang gốc</strong> trên thanh công cụ để xem trang gốc sắc nét.</p>`;
+            chapters.push({ title: label, pdfStartPage: sectionStartPage, html });
+            sectionParagraphs = [];
+            sectionStartPage = p + 1;
+          }
+        }
+
+        const isScannedPdf = totalExtractedChars < totalPages * 35;
+        return {
+          id: 'pdf-' + Date.now(),
+          format: 'pdf',
+          addedAt: Date.now(),
+          title: bookTitle,
+          author: bookAuthor,
+          builtin: false,
+          pdfTotalPages: totalPages,
+          isScannedPdf,
+          chapters
+        };
+      }
+
+      async function handleFileUpload(file) {
+        if (!file) return;
+        const progressBox = document.getElementById('pdf-import-progress');
+        const progressText = document.getElementById('pdf-progress-text');
+        const progressPct = document.getElementById('pdf-progress-pct');
+        const progressBar = document.getElementById('pdf-progress-bar');
+
+        progressBox.classList.remove('hidden');
+        progressText.textContent = `Đang mở "${file.name}"...`;
+        progressPct.textContent = '10%';
+        progressBar.style.width = '10%';
+
+        try {
+          const name = file.name || 'Sách mới';
+          const lower = name.toLowerCase();
+          let newBook = null;
+          let rawPdfBuffer = null;
+
+          if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
+            rawPdfBuffer = await file.arrayBuffer();
+            newBook = await parsePdfFile(rawPdfBuffer, name, (cur, tot) => {
+              const pct = Math.min(98, Math.round((cur / Math.max(1, tot)) * 100));
+              progressText.textContent = `Đang đọc PDF trang ${cur} / ${tot}...`;
+              progressPct.textContent = `${pct}%`;
+              progressBar.style.width = `${pct}%`;
+            });
+          } else if (lower.endsWith('.epub') || file.type === 'application/epub+zip') {
+            progressText.textContent = 'Đang giải nén cấu trúc EPUB...';
+            progressPct.textContent = '50%';
+            progressBar.style.width = '50%';
+            newBook = await parseEpubFile(await file.arrayBuffer(), name);
+          } else if (lower.endsWith('.mobi') || lower.endsWith('.prc') || lower.endsWith('.azw') || file.type === 'application/x-mobipocket-ebook') {
+            progressText.textContent = 'Đang giải mã định dạng MOBI...';
+            progressPct.textContent = '60%';
+            progressBar.style.width = '60%';
+            newBook = parseMobiFile(await file.arrayBuffer(), name);
+          } else {
+            const cleanTitle = name.replace(/\.(txt|md)$/i, '');
+            const decodedText = decodeSmartVietnameseBuffer(await file.arrayBuffer());
+            newBook = {
+              id: 'txt-' + Date.now(),
+              format: lower.endsWith('.md') ? 'md' : 'txt',
+              addedAt: Date.now(),
+              title: state.settings.autoRepairVietnamese ? repairUniversalVietnameseText(cleanTitle) : cleanTitle,
+              author: 'Tệp văn bản',
+              builtin: false,
+              chapters: parsePlainTextToChapters(decodedText, cleanTitle)
+            };
+          }
+
+          progressText.textContent = 'Đang lưu vào thư viện...';
+          progressPct.textContent = '100%';
+          progressBar.style.width = '100%';
+
+          state.books.unshift(newBook);
+          state.currentBookId = newBook.id;
+          getBookProgress(newBook.id);
+          await idbSaveBook(newBook, rawPdfBuffer);
+          saveState();
+
+          closeModal('modal-library');
+          triggerEInkRefresh(true);
+          recalculatePagination();
+          showToast(newBook.isScannedPdf
+            ? `Đã mở PDF scan (${newBook.pdfTotalPages} trang) ở chế độ Trang gốc`
+            : `Đã mở "${newBook.title}"`
+          );
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Không thể đọc tệp này.');
+        } finally {
+          setTimeout(() => progressBox.classList.add('hidden'), 600);
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         10. TEXT-TO-SPEECH (iOS SAFARI + NEURAL AI AUDIO) & LOCK-SCREEN SAFETY
+         ---------------------------------------------------------------------- */
+      function loadSystemVoices() {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          const all = window.speechSynthesis.getVoices() || [];
+          const viVoices = all.filter(v => (v.lang || '').toLowerCase().startsWith('vi'));
+          const otherVoices = all.filter(v => !(v.lang || '').toLowerCase().startsWith('vi'));
+          ttsState.voices = [...viVoices, ...otherVoices];
+          renderTtsVoicesList();
+          updateTtsBarUI();
+        } catch (_) {}
+      }
+
+      function getSelectedVoice() {
+        if (!ttsState.voices.length) return null;
+        if (state.settings.ttsVoiceURI) {
+          const match = ttsState.voices.find(v => v.voiceURI === state.settings.ttsVoiceURI);
+          if (match) return match;
+        }
+        const viPreferred = ttsState.voices.find(v =>
+          (v.lang || '').toLowerCase().startsWith('vi') && /linh|an|enhanced|nâng cao/i.test(v.name || '')
+        );
+        return viPreferred || ttsState.voices.find(v => (v.lang || '').toLowerCase().startsWith('vi')) || ttsState.voices[0];
+      }
+
+      function clearSpeechWatchdog() {
+        if (ttsState.watchdogTimer) {
+          clearTimeout(ttsState.watchdogTimer);
+          ttsState.watchdogTimer = null;
+        }
+      }
+
+      function clearTtsSentenceHighlight() {
+        document.querySelectorAll('.tts-active-sentence').forEach(span => {
+          const parent = span.parentNode;
+          if (!parent) return;
+          while (span.firstChild) parent.insertBefore(span.firstChild, span);
+          parent.removeChild(span);
+          parent.normalize();
+        });
+      }
+
+      function highlightActiveSentence(sentenceObj) {
+        clearTtsSentenceHighlight();
+        if (!sentenceObj || !sentenceObj.blockEl) return;
+        try {
+          sentenceObj.blockEl.classList.add('tts-active-sentence');
+          if (state.settings.mode === 'scroll') {
+            sentenceObj.blockEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        } catch (_) {}
+      }
+
+      function buildSentencesForCurrentView(resetIndex = true) {
+        clearTtsSentenceHighlight();
+        const container = state.settings.mode === 'scroll' ? el.scrollContent : el.pageContentBox;
+        const blocks = Array.from(container.querySelectorAll('h1, h2, h3, p, blockquote, li'));
+        const list = [];
+
+        blocks.forEach(blockEl => {
+          const raw = (blockEl.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!raw) return;
+          const parts = raw.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || [raw];
+          parts.forEach(part => {
+            const clean = part.trim();
+            if (clean.length > 0) {
+              list.push({ text: clean, blockEl });
+            }
+          });
+        });
+
+        ttsState.sentences = list;
+        if (resetIndex || ttsState.sentenceIndex >= list.length) {
+          ttsState.sentenceIndex = 0;
+        }
+      }
+
+      function updateMediaSessionMetadata() {
+        try {
+          if (!('mediaSession' in navigator)) return;
+          const book = getCurrentBook();
+          const prog = getBookProgress(book.id);
+          const chap = book.chapters[prog.chapterIndex] || { title: 'Chương 1' };
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: `${book.title} — ${chap.title}`,
+            artist: book.author || 'E-Ink Reader',
+            album: `Trang ${pagination.currentPage + 1} / ${pagination.totalPages}`
+          });
+          navigator.mediaSession.playbackState = ttsState.isPlaying ? 'playing' : 'paused';
+          navigator.mediaSession.setActionHandler('play', () => startOrResumeTts());
+          navigator.mediaSession.setActionHandler('pause', () => pauseTtsPlayback());
+          navigator.mediaSession.setActionHandler('previoustrack', () => skipTtsSentence(-1));
+          navigator.mediaSession.setActionHandler('nexttrack', () => skipTtsSentence(1));
+        } catch (_) {}
       }
 
       function speakCurrentSentence() {
@@ -2661,18 +3399,22 @@
           }
 
           highlightActiveSentence(sentenceObj);
-              if (lastY !== null && ty !== null && Math.abs(ty - lastY) > fontSize * 1.15) {
-                if (currentLine.trim()) {
-                  paragraphs.push(state.settings.autoRepairVietnamese ? repairUniversalVietnameseText(currentLine) : currentLine.trim());
-                }
-                currentLine = str;
-              } else {
-                const needsSpace = currentLine && str && !currentLine.endsWith(' ') && !str.startsWith(' ') &&
-                  lastEndX !== null && tx !== null && (tx - lastEndX) > fontSize * 0.34;
-                currentLine += (needsSpace ? ' ' : '') + str;
-              }
-              lastY = ty;
-              lastEndX = tx !== null ? tx + itemWidth : null;
+
+          const utter = new SpeechSynthesisUtterance(sentenceObj.text);
+          const voice = getSelectedVoice();
+          if (voice) {
+            utter.voice = voice;
+            utter.lang = voice.lang || 'vi-VN';
+          } else {
+            utter.lang = 'vi-VN';
+          }
+          utter.rate = Number(state.settings.ttsRate) || 1.0;
+
+          const estimatedMs = Math.max(4500, Math.min(25000, sentenceObj.text.length * 140));
+          ttsState.watchdogTimer = setTimeout(() => {
+            if (ttsState.isPlaying && !ttsState.isPaused && document.visibilityState === 'visible') {
+              ttsState.sentenceIndex += 1;
+              speakCurrentSentenceWithIos();
             }
           }, estimatedMs);
 
@@ -2685,21 +3427,25 @@
           };
 
           utter.onend = () => {
-          } else if (lower.endsWith('.mobi') || lower.endsWith('.prc') || lower.endsWith('.azw') || file.type === 'application/x-mobipocket-ebook') {
-            newBook = parseMobiFile(await file.arrayBuffer(), name);
-          } else {
-            const cleanTitle = name.replace(/\.(txt|md)$/i, '');
-            const decodedText = decodeSmartVietnameseBuffer(await file.arrayBuffer());
-            newBook = {
-              id: 'txt-' + Date.now(),
-              format: lower.endsWith('.md') ? 'md' : 'txt',
-              addedAt: Date.now(),
-              title: state.settings.autoRepairVietnamese ? repairUniversalVietnameseText(cleanTitle) : cleanTitle,
-              author: 'Tệp văn bản',
-              builtin: false,
-              chapters: parsePlainTextToChapters(decodedText, cleanTitle)
-            };
-          }
+            clearSpeechWatchdog();
+            if (!ttsState.isPlaying || ttsState.isPaused) return;
+            ttsState.sentenceIndex += 1;
+            if (ttsState.sentenceIndex < ttsState.sentences.length) {
+              speakCurrentSentenceWithIos();
+            } else {
+              advanceTtsToNextPageOrChapter();
+            }
+          };
+
+          utter.onerror = () => {
+            clearSpeechWatchdog();
+            if (!ttsState.isPlaying || ttsState.isPaused) return;
+            if (document.visibilityState === 'visible') {
+              ttsState.sentenceIndex += 1;
+              setTimeout(() => {
+                if (ttsState.isPlaying && !ttsState.isPaused) speakCurrentSentenceWithIos();
+              }, 180);
+            }
           };
 
           window.speechSynthesis.speak(utter);
@@ -3060,13 +3806,13 @@
       }
 
       /* ----------------------------------------------------------------------
-         12. EVENT BINDINGS & INSTANT BOOT (< 15ms)
+         12. EVENT BINDINGS & INSTANT BOOT (< 5ms)
          ---------------------------------------------------------------------- */
       function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
       function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
 
       function switchLibraryTab(tabName) {
-        ['books', 'sources', 'pwa'].forEach(k => {
+        ['books', 'gdrive', 'pwa'].forEach(k => {
           document.getElementById(`lib-tab-${k}`)?.classList.toggle('active', k === tabName);
           document.getElementById(`lib-panel-${k}`)?.classList.toggle('hidden', k !== tabName);
         });
@@ -3127,7 +3873,9 @@
       function initEvents() {
         document.getElementById('btn-library').addEventListener('click', () => {
           renderLibrary();
-          renderFreeEpubSources();
+          renderSavedGoogleDriveFolders();
+          const apiKeyInput = document.getElementById('input-gdrive-apikey');
+          if (apiKeyInput) apiKeyInput.value = state.settings.gdriveApiKey || '';
           openModal('modal-library');
         });
         document.getElementById('btn-toc').addEventListener('click', () => {
@@ -3139,11 +3887,24 @@
         el.btnBookmarkInline.addEventListener('click', toggleBookmark);
         document.getElementById('btn-toc-bookmark-now').addEventListener('click', toggleBookmark);
 
-        // Library tabs & HTML download
+        // Library tabs & Google Drive integration
         document.getElementById('lib-tab-books').addEventListener('click', () => switchLibraryTab('books'));
-        document.getElementById('lib-tab-sources').addEventListener('click', () => switchLibraryTab('sources'));
+        document.getElementById('lib-tab-gdrive').addEventListener('click', () => {
+          switchLibraryTab('gdrive');
+          renderSavedGoogleDriveFolders();
+        });
         document.getElementById('lib-tab-pwa').addEventListener('click', () => switchLibraryTab('pwa'));
         document.getElementById('btn-download-html').addEventListener('click', downloadCleanIndexHtml);
+
+        document.getElementById('btn-gdrive-open').addEventListener('click', handleGoogleDriveUrlSubmit);
+        document.getElementById('btn-gdrive-toggle-key').addEventListener('click', () => {
+          document.getElementById('gdrive-apikey-drawer').classList.toggle('hidden');
+        });
+        document.getElementById('btn-save-gdrive-apikey').addEventListener('click', () => {
+          state.settings.gdriveApiKey = document.getElementById('input-gdrive-apikey').value.trim();
+          saveState();
+          showToast(state.settings.gdriveApiKey ? 'Đã lưu Google Drive API Key!' : 'Đã xóa API Key');
+        });
 
         // TTS Bar & Controls
         document.getElementById('btn-toggle-tts-bar').addEventListener('click', () => {
@@ -3324,9 +4085,9 @@
         });
 
         // Tap Zones & Swipe
-        document.getElementById('tap-zone-left').addEventListener('click', () => goToPage(pagination.currentPage - 1));
-        document.getElementById('tap-zone-right').addEventListener('click', () => goToPage(pagination.currentPage + 1));
-        document.getElementById('tap-zone-center').addEventListener('click', () => {
+        el.tapZoneLeft.addEventListener('click', () => goToPage(pagination.currentPage - 1));
+        el.tapZoneRight.addEventListener('click', () => goToPage(pagination.currentPage + 1));
+        el.tapZoneCenter.addEventListener('click', () => {
           el.appShell.classList.toggle('focus-mode');
           requestAnimationFrame(() => recalculatePagination());
         });
@@ -3467,16 +4228,33 @@
       }
 
       function bootApp() {
-        loadSyncState();
-        updateClock();
-        setInterval(updateClock, 15000);
+        // Step 1: Render clock, UI & bind interactive buttons FIRST (< 5ms)
+        try {
+          updateClock();
+          setInterval(updateClock, 15000);
+        } catch (_) {}
 
-        applySettingsToDOM();
-        initEvents();
-        recalculatePagination();
-        updateTtsBarUI();
+        try {
+          loadSyncState();
+        } catch (_) {}
 
-        setTimeout(setupIosPwaManifestAndIcons, 100);
+        try {
+          applySettingsToDOM();
+        } catch (_) {}
+
+        try {
+          initEvents();
+        } catch (_) {}
+
+        try {
+          recalculatePagination();
+          updateTtsBarUI();
+        } catch (_) {}
+
+        // Step 2: Non-blocking async initialization for PWA icons, SpeechSynthesis & IndexedDB
+        setTimeout(() => {
+          try { setupIosPwaManifestAndIcons(); } catch (_) {}
+        }, 80);
 
         try {
           if ('speechSynthesis' in window) {
@@ -3485,35 +4263,39 @@
           }
         } catch (_) {}
 
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'hidden') {
-            persistReadingPosition();
-            if (state.settings.ttsEngine === 'ios' && ttsState.isPlaying) {
-              ttsState.wasPlayingBeforeLock = true;
-              ttsState.isPlaying = false;
-              ttsState.isPaused = true;
+        try {
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+              persistReadingPosition();
+              if (state.settings.ttsEngine === 'ios' && ttsState.isPlaying) {
+                ttsState.wasPlayingBeforeLock = true;
+                ttsState.isPlaying = false;
+                ttsState.isPaused = true;
+                clearSpeechWatchdog();
+                try { window.speechSynthesis.cancel(); } catch (_) {}
+                updateTtsBarUI();
+              }
+            } else if (document.visibilityState === 'visible') {
               clearSpeechWatchdog();
-              try { window.speechSynthesis.cancel(); } catch (_) {}
-              updateTtsBarUI();
+              if (state.settings.ttsEngine === 'ios' && ttsState.wasPlayingBeforeLock) {
+                ttsState.wasPlayingBeforeLock = false;
+                setTimeout(() => { try { startOrResumeTts(); } catch (_) {} }, 300);
+              }
             }
-          } else if (document.visibilityState === 'visible') {
-            clearSpeechWatchdog();
-            if (state.settings.ttsEngine === 'ios' && ttsState.wasPlayingBeforeLock) {
-              ttsState.wasPlayingBeforeLock = false;
-              setTimeout(() => { try { startOrResumeTts(); } catch (_) {} }, 300);
-            }
-          }
-        });
+          });
+        } catch (_) {}
 
-        idbGetAllBooks().then(customBooks => {
-          if (customBooks && customBooks.length > 0) {
-            customBooks.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-            state.books = [...customBooks, ...BUILTIN_BOOKS];
-            if (!state.books.some(b => b.id === state.currentBookId)) state.currentBookId = BUILTIN_BOOKS[0].id;
-            const prog = getBookProgress(state.currentBookId);
-            recalculatePagination(prog.pageRatio || null);
-          }
-        }).catch(() => {});
+        try {
+          idbGetAllBooks().then(customBooks => {
+            if (customBooks && customBooks.length > 0) {
+              customBooks.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+              state.books = [...customBooks, ...BUILTIN_BOOKS];
+              if (!state.books.some(b => b.id === state.currentBookId)) state.currentBookId = BUILTIN_BOOKS[0].id;
+              const prog = getBookProgress(state.currentBookId);
+              recalculatePagination(prog.pageRatio || null);
+            }
+          }).catch(() => {});
+        } catch (_) {}
       }
 
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp);
