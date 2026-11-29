@@ -87,33 +87,39 @@
     }
     .reader-stage {
       flex: 1;
+      min-height: 0;
       position: relative;
       overflow: hidden;
-      padding: 6px var(--margin-x) 6px;
+      padding: 32px var(--margin-x) 30px;
       display: flex;
       flex-direction: column;
     }
     #page-viewport {
       flex: 1;
+      min-height: 0;
       overflow: hidden;
       position: relative;
     }
-    #page-content {
+    body.tts-panel-open .reader-stage { padding-bottom: 104px; }
+    #page-content, .page-measurer {
       font-family: var(--font-family);
       font-size: var(--font-size);
       line-height: var(--line-height);
       text-align: justify;
       hyphens: auto;
-      word-break: break-word;
+      word-break: normal;
+      overflow-wrap: anywhere;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
     }
-    #page-content p {
+    #page-content p, .page-measurer p {
       margin: 0 0 0.65em 0;
       text-indent: 1.5em;
     }
-    #page-content p.first-para {
+    #page-content p.first-para, .page-measurer p.first-para {
       text-indent: 0;
     }
-    #page-content p.first-para::first-letter {
+    #page-content p.first-para::first-letter, .page-measurer p.first-para::first-letter {
       float: left;
       font-size: 2.8em;
       line-height: 0.85;
@@ -121,7 +127,7 @@
       padding-top: 3px;
       font-weight: 700;
     }
-    #page-content .chapter-heading {
+    #page-content .chapter-heading, .page-measurer .chapter-heading {
       font-weight: 700;
       font-size: 1.25em;
       text-align: center;
@@ -130,7 +136,7 @@
       padding-bottom: 0.4em;
       border-bottom: 1px solid var(--border);
     }
-    #page-content .scene-break {
+    #page-content .scene-break, .page-measurer .scene-break {
       text-align: center;
       text-indent: 0;
       margin: 0.8em 0;
@@ -494,7 +500,7 @@
     <div style="font-size:12px; color:#333333; margin-top:20px;">Chạm đúp 2 lần vào màn hình để bật sáng lại</div>
   </div>
 
-  <input type="file" id="file-input" accept=".epub,.mobi,.prc,.azw,.pdf,.txt,.md" style="display:none;" />
+  <input type="file" id="file-input" style="display:none;" />
 
 <script>
 /* ============================================================================
@@ -548,7 +554,7 @@ const SAMPLE_BOOKS = [
 ];
 
 /* ============================================================================
-   2. UNIVERSAL VIETNAMESE ENCODING & WORD-SPLIT REPAIR
+   2. UNIVERSAL VIETNAMESE ENCODING & TEXT REPAIR
 ============================================================================ */
 const WIN1258_MAP = {
   0x80: 0x20AC, 0x82: 0x201A, 0x83: 0x0192, 0x84: 0x201E, 0x85: 0x2026,
@@ -618,28 +624,11 @@ function repairMojibakeSmart(text) {
 
 function repairUniversalVietnameseText(raw) {
   if (!raw) return "";
-  let s = raw.replace(/\r\n?/g, "\n");
-  s = repairMojibakeSmart(s);
-  s = s.normalize("NFC");
+  let s = repairMojibakeSmart(String(raw)).normalize("NFC");
+  s = s.replace(/[\u200B-\u200D\uFEFF]/g, "");
+  s = s.replace(/\r\n?/g, "\n");
+  s = s.replace(/([A-Za-zÀ-ỹ])-[ \t]*\n([a-zà-ỹ])/g, "$1$2");
   s = s.replace(/\u00C2(?=\s|$)/g, "").replace(/\u00A0/g, " ");
-  s = s.replace(/([A-Za-zÀ-ỹ])-\n([a-zà-ỹ])/g, "$1$2");
-
-  const vnToneVowel = "[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]";
-  const vnAnyVowel = "[aeiouyAEIOUYàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]";
-  const coda = "(?:ch|nh|ng|c|m|n|p|t|i|y|o|u)?";
-
-  const reOnset = new RegExp("\\b(ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvxBCDĐGHKLMNPQRSTVX])\\s+(" + vnToneVowel + coda + ")\\b", "g");
-  const reCoda = new RegExp("\\b([A-Za-zÀ-ỹ]*" + vnAnyVowel + ")\\s+(ch|nh|ng|c|m|n|p|t)\\b", "gi");
-  const reHasTone = new RegExp(vnToneVowel);
-
-  for (let pass = 0; pass < 3; pass++) {
-    s = s.replace(reOnset, "$1$2");
-    s = s.replace(reCoda, (m, p1, p2) => {
-      if (reHasTone.test(p1) || p1.length <= 3) return p1 + p2;
-      return m;
-    });
-  }
-
   s = s.replace(/\s+([,.;:!?…\)\]\}”’])/g, "$1");
   s = s.replace(/([\(\[\{“‘])\s+/g, "$1");
   s = s.replace(/[ \t]{2,}/g, " ");
@@ -661,8 +650,28 @@ function decodeSmartBuffer(arrayBuffer) {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch (e) {
-    return new TextDecoder("windows-1258").decode(bytes);
+    try { return new TextDecoder("windows-1258").decode(bytes); }
+    catch (_) { return new TextDecoder("windows-1252").decode(bytes); }
   }
+}
+
+function readFileAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const useFileReader = () => {
+      if (typeof FileReader === "undefined") return reject(new Error("Trình duyệt này không hỗ trợ đọc tệp cục bộ."));
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error("Không thể đọc tệp đã chọn."));
+      reader.onabort = () => reject(new Error("Đã hủy đọc tệp."));
+      reader.readAsArrayBuffer(file);
+    };
+    if (file && typeof file.arrayBuffer === "function") {
+      try { Promise.resolve(file.arrayBuffer()).then(resolve, useFileReader); }
+      catch (e) { useFileReader(); }
+    } else {
+      useFileReader();
+    }
+  });
 }
 
 /* ============================================================================
@@ -728,7 +737,7 @@ async function dbDeleteBook(id) {
 }
 
 /* ============================================================================
-   4. DYNAMIC LIBRARIES (JSZIP & PDF.JS) + FILE PARSERS (EPUB, MOBI, PDF, TXT)
+   4. DYNAMIC LIBRARIES (JSZIP & PDF.JS) + FILE PARSERS (EPUB, MOBI/KF8, PDF, TXT)
 ============================================================================ */
 function loadExternalScript(src) {
   return new Promise((resolve, reject) => {
@@ -744,7 +753,7 @@ function loadExternalScript(src) {
 function htmlToCleanText(htmlStr) {
   const repaired = repairMojibakeSmart(htmlStr);
   const doc = new DOMParser().parseFromString(repaired, "text/html");
-  doc.querySelectorAll("script, style, head").forEach(el => el.remove());
+  doc.querySelectorAll("script, style, head, svg").forEach(el => el.remove());
   doc.querySelectorAll("p, div, h1, h2, h3, h4, li, br, tr").forEach(el => {
     el.insertAdjacentText("afterend", "\n\n");
   });
@@ -854,99 +863,330 @@ function decompressPalmDoc(bytes) {
   return new Uint8Array(out);
 }
 
-function parseMobiBuffer(buffer, fallbackTitle) {
-  const view = new DataView(buffer);
-  const bytes = new Uint8Array(buffer);
-  const numRecords = view.getUint16(76, false);
-  const offsets = [];
-  for (let i = 0; i < numRecords; i++) {
-    offsets.push(view.getUint32(78 + i * 8, false));
+class HuffCdicDecompressor {
+  constructor(huffRecordBytes, cdicRecordsBytes) {
+    this.dict1 = new Uint32Array(256);
+    this.dict2 = new Uint32Array(64);
+    this.phrases = [];
+    this.decodedPhrases = new Map();
+    this.parseHuff(huffRecordBytes);
+    for (const rec of cdicRecordsBytes) {
+      this.parseCdic(rec);
+    }
   }
-  offsets.push(bytes.length);
 
-  const rec0Start = offsets[0];
+  parseHuff(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length < 24 || readAsciiTag(bytes, 0, 4) !== "HUFF") {
+      throw new Error("Bản ghi từ điển HUFF trong MOBI không hợp lệ.");
+    }
+    const cacheOffset = view.getUint32(16, false);
+    const baseOffset = view.getUint32(20, false);
+    if (cacheOffset + 256 * 4 > bytes.length || baseOffset + 64 * 4 > bytes.length) {
+      throw new Error("Dữ liệu bảng giải mã HUFF bị cắt ngắn.");
+    }
+    for (let i = 0; i < 256; i++) {
+      this.dict1[i] = view.getUint32(cacheOffset + i * 4, false);
+    }
+    for (let i = 0; i < 64; i++) {
+      this.dict2[i] = view.getUint32(baseOffset + i * 4, false);
+    }
+  }
+
+  parseCdic(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length < 16 || readAsciiTag(bytes, 0, 4) !== "CDIC") return;
+    const numEntries = view.getUint32(8, false);
+    const codeLength = view.getUint32(12, false);
+    const count = Math.min(numEntries, 1 << codeLength);
+    for (let i = 0; i < count; i++) {
+      if (16 + i * 2 + 2 > bytes.length) break;
+      const off = view.getUint16(16 + i * 2, false);
+      const pos = 16 + off;
+      if (pos + 2 > bytes.length) continue;
+      const meta = view.getUint16(pos, false);
+      const len = meta & 0x7FFF;
+      const flag = (meta & 0x8000) !== 0;
+      const slice = bytes.subarray(pos + 2, Math.min(bytes.length, pos + 2 + len));
+      this.phrases.push({ slice, flag });
+    }
+  }
+
+  getPhrase(index) {
+    if (this.decodedPhrases.has(index)) return this.decodedPhrases.get(index);
+    const entry = this.phrases[index];
+    if (!entry) return new Uint8Array(0);
+    if (entry.flag) {
+      this.decodedPhrases.set(index, entry.slice);
+      return entry.slice;
+    }
+    this.decodedPhrases.set(index, new Uint8Array(0));
+    const expanded = this.decompress(entry.slice);
+    this.decodedPhrases.set(index, expanded);
+    return expanded;
+  }
+
+  decompress(data) {
+    const out = [];
+    let bitsLeft = data.length * 8;
+    let bitPos = 0;
+
+    const read32 = (bp) => {
+      const byteIdx = bp >> 3;
+      const shift = bp & 7;
+      let val = 0;
+      for (let i = 0; i < 5; i++) {
+        val = (val * 256) + (byteIdx + i < data.length ? data[byteIdx + i] : 0);
+      }
+      return Math.floor(val / Math.pow(2, 8 - shift)) >>> 0;
+    };
+
+    while (bitsLeft > 0 && bitPos < data.length * 8) {
+      const x = read32(bitPos);
+      const v = this.dict1[x >>> 24];
+      let codelen = v & 0x1F;
+      if (codelen === 0) break;
+      const term = (v & 0x80) !== 0;
+      let maxcode = v >>> 8;
+
+      if (!term) {
+        while (codelen < 32) {
+          const base = this.dict2[(codelen - 1) * 2];
+          maxcode = this.dict2[(codelen - 1) * 2 + 1];
+          const code = x >>> (32 - codelen);
+          if (code <= maxcode) {
+            maxcode = base - code;
+            break;
+          }
+          codelen++;
+        }
+      } else {
+        maxcode = maxcode - (x >>> (32 - codelen));
+      }
+
+      bitPos += codelen;
+      bitsLeft -= codelen;
+      if (bitsLeft < 0) break;
+
+      const phrase = this.getPhrase(maxcode);
+      for (let i = 0; i < phrase.length; i++) {
+        out.push(phrase[i]);
+      }
+    }
+    return new Uint8Array(out);
+  }
+}
+
+function readAsciiTag(bytes, start, len) {
+  if (start < 0 || start + len > bytes.length) return "";
+  let s = "";
+  for (let i = 0; i < len; i++) s += String.fromCharCode(bytes[start + i]);
+  return s;
+}
+
+function decodeMobiText(bytes, codepage = 1258) {
+  if (codepage === 65001) {
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch (e) {}
+  }
+  const label = codepage === 1252 ? "windows-1252" : "windows-1258";
+  try { return new TextDecoder(label).decode(bytes); }
+  catch (e) { return new TextDecoder("windows-1252").decode(bytes); }
+}
+
+function extractMobiSection(view, bytes, offsets, numRecords, headerRecIdx, fallbackTitle) {
+  const rec0Start = offsets[headerRecIdx];
+  const rec0End = offsets[headerRecIdx + 1];
+  if (rec0End - rec0Start < 16) throw new Error("Bản ghi tiêu đề MOBI bị thiếu.");
+  const encryption = view.getUint16(rec0Start + 12, false);
+  if (encryption !== 0) throw new Error("Sách MOBI/AZW có DRM hoặc mã hóa; trình đọc không thể mở tệp được bảo vệ.");
   const compression = view.getUint16(rec0Start, false);
+  if (compression !== 1 && compression !== 2 && compression !== 17480) {
+    throw new Error("Kiểu nén MOBI (" + compression + ") chưa được hỗ trợ.");
+  }
+
   const textRecordCount = view.getUint16(rec0Start + 8, false);
-  const mobiMagic = String.fromCharCode(...bytes.slice(rec0Start + 16, rec0Start + 20));
+  const mobiMagic = rec0End - rec0Start >= 20 ? readAsciiTag(bytes, rec0Start + 16, 4) : "";
   let title = fallbackTitle;
   let author = "Tác giả";
+  let codepage = 1258;
+  let mobiHeaderLength = 0;
+  let huffOffset = 0;
+  let huffCount = 0;
 
-  if (mobiMagic === "MOBI") {
-    const fullNameOffset = view.getUint32(rec0Start + 84, false);
-    const fullNameLen = view.getUint32(rec0Start + 88, false);
-    if (fullNameLen > 0 && rec0Start + fullNameOffset + fullNameLen <= offsets[1]) {
-      const rawName = decodeSmartBuffer(buffer.slice(rec0Start + fullNameOffset, rec0Start + fullNameOffset + fullNameLen));
-      if (rawName.trim()) title = repairUniversalVietnameseText(rawName);
+  if (mobiMagic === "MOBI" && rec0End - rec0Start >= 32) {
+    mobiHeaderLength = view.getUint32(rec0Start + 20, false);
+    codepage = view.getUint32(rec0Start + 28, false) || 1258;
+    if (mobiHeaderLength < 16 || rec0Start + 16 + mobiHeaderLength > rec0End) {
+      throw new Error("Tiêu đề MOBI bị cắt ngắn hoặc hỏng.");
+    }
+    if (mobiHeaderLength >= 96 && rec0Start + 92 <= rec0End) {
+      const fullNameOffset = view.getUint32(rec0Start + 84, false);
+      const fullNameLen = view.getUint32(rec0Start + 88, false);
+      const nameStart = rec0Start + fullNameOffset;
+      if (fullNameLen > 0 && nameStart >= rec0Start && nameStart + fullNameLen <= rec0End) {
+        const rawName = decodeMobiText(bytes.subarray(nameStart, nameStart + fullNameLen), codepage);
+        if (rawName.trim()) title = repairUniversalVietnameseText(rawName);
+      }
+    }
+    if (compression === 17480 && rec0Start + 120 <= rec0End) {
+      huffOffset = view.getUint32(rec0Start + 112, false);
+      huffCount = view.getUint32(rec0Start + 116, false);
+    }
+    const exthFlagA = mobiHeaderLength >= 116 ? view.getUint32(rec0Start + 128, false) : 0;
+    const exthFlagB = mobiHeaderLength >= 132 ? view.getUint32(rec0Start + 144, false) : 0;
+    if ((exthFlagA & 0x40) || (exthFlagB & 0x40)) {
+      const exthStart = rec0Start + 16 + mobiHeaderLength;
+      if (exthStart + 12 <= rec0End && readAsciiTag(bytes, exthStart, 4) === "EXTH") {
+        const exthLength = view.getUint32(exthStart + 4, false);
+        const recordCount = view.getUint32(exthStart + 8, false);
+        if (exthLength >= 12 && exthStart + exthLength <= rec0End) {
+          let cursor = exthStart + 12;
+          for (let i = 0; i < recordCount && cursor + 8 <= exthStart + exthLength; i++) {
+            const type = view.getUint32(cursor, false);
+            const size = view.getUint32(cursor + 4, false);
+            if (size < 8 || cursor + size > exthStart + exthLength) break;
+            if (type === 100) {
+              const value = decodeMobiText(bytes.subarray(cursor + 8, cursor + size), codepage).trim();
+              if (value) author = repairUniversalVietnameseText(value);
+            } else if (type === 503) {
+              const value = decodeMobiText(bytes.subarray(cursor + 8, cursor + size), codepage).trim();
+              if (value) title = repairUniversalVietnameseText(value);
+            }
+            cursor += size;
+          }
+        }
+      }
     }
   }
 
   let extraFlags = 0;
-  if (mobiMagic === "MOBI" && view.getUint32(rec0Start + 20, false) >= 228) {
+  if (mobiMagic === "MOBI" && mobiHeaderLength >= 228 && rec0Start + 244 <= rec0End) {
     extraFlags = view.getUint32(rec0Start + 240, false);
   }
 
+  let huffDecompressor = null;
+  if (compression === 17480) {
+    const absHuffIdx = headerRecIdx + huffOffset;
+    if (huffOffset === 0 || huffCount < 2 || absHuffIdx + huffCount > numRecords) {
+      throw new Error("Thiếu bản ghi từ điển HUFF/CDIC trong tệp MOBI.");
+    }
+    const huffBytes = bytes.subarray(offsets[absHuffIdx], offsets[absHuffIdx + 1]);
+    const cdicList = [];
+    for (let c = 1; c < huffCount; c++) {
+      const cIdx = absHuffIdx + c;
+      cdicList.push(bytes.subarray(offsets[cIdx], offsets[cIdx + 1]));
+    }
+    huffDecompressor = new HuffCdicDecompressor(huffBytes, cdicList);
+  }
+
+  const firstTextRec = headerRecIdx + 1;
+  const maxRec = Math.min(headerRecIdx + textRecordCount, numRecords - 1);
+  if (maxRec < firstTextRec) throw new Error("MOBI không chứa bản ghi nội dung.");
+
   const chunks = [];
-  const maxRec = Math.min(textRecordCount, numRecords - 1);
-  for (let r = 1; r <= maxRec; r++) {
+  for (let r = firstTextRec; r <= maxRec; r++) {
     let recBytes = bytes.slice(offsets[r], offsets[r + 1]);
     if (extraFlags > 0 && recBytes.length > 0) {
       let trim = 0;
       for (let bit = 1; bit < 16; bit++) {
         if (extraFlags & (1 << bit)) {
-          let v = 0, shift = 0, idx = recBytes.length - 1 - trim;
+          let value = 0, shift = 0, idx = recBytes.length - 1 - trim;
           while (idx >= 0) {
             const c = recBytes[idx--];
-            v |= (c & 0x7F) << shift;
+            value |= (c & 0x7F) << shift;
             shift += 7;
             if (c & 0x80) break;
           }
-          trim += v;
+          trim += value;
         }
       }
-      if (extraFlags & 1) {
-        const trail = recBytes[recBytes.length - 1 - trim] & 0x03;
-        trim += trail + 1;
+      if ((extraFlags & 1) && recBytes.length > trim) {
+        const marker = recBytes[recBytes.length - 1 - trim];
+        trim += (marker & 0x03) + 1;
       }
-      if (trim > 0 && trim < recBytes.length) {
-        recBytes = recBytes.slice(0, recBytes.length - trim);
-      }
+      if (trim > 0 && trim <= recBytes.length) recBytes = recBytes.slice(0, recBytes.length - trim);
     }
-    if (compression === 2) {
-      recBytes = decompressPalmDoc(recBytes);
-    }
+    if (compression === 2) recBytes = decompressPalmDoc(recBytes);
+    else if (compression === 17480 && huffDecompressor) recBytes = huffDecompressor.decompress(recBytes);
     chunks.push(recBytes);
   }
 
-  const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+  const totalLen = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const merged = new Uint8Array(totalLen);
   let pos = 0;
-  for (const c of chunks) {
-    merged.set(c, pos);
-    pos += c.length;
+  for (const chunk of chunks) { merged.set(chunk, pos); pos += chunk.length; }
+  const fullHtml = repairMojibakeSmart(decodeMobiText(merged, codepage));
+  return { title, author, fullHtml };
+}
+
+function parseMobiBuffer(buffer, fallbackTitle) {
+  if (!(buffer instanceof ArrayBuffer) || buffer.byteLength < 100) {
+    throw new Error("Tệp MOBI/PRC quá nhỏ hoặc không hợp lệ.");
+  }
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const dbType = readAsciiTag(bytes, 60, 8);
+  if (dbType !== "BOOKMOBI" && dbType !== "TEXtREAd") {
+    throw new Error("Không nhận diện được cấu trúc Palm/MOBI trong tệp này.");
+  }
+  const numRecords = view.getUint16(76, false);
+  const tableEnd = 78 + numRecords * 8;
+  if (numRecords < 2 || tableEnd > bytes.length) throw new Error("Bảng mục lục MOBI bị thiếu hoặc hỏng.");
+  const offsets = [];
+  for (let i = 0; i < numRecords; i++) offsets.push(view.getUint32(78 + i * 8, false));
+  offsets.push(bytes.length);
+  if (offsets[0] < tableEnd || offsets.some((value, i) => value > bytes.length || (i > 0 && value < offsets[i - 1]))) {
+    throw new Error("Vị trí bản ghi trong MOBI không hợp lệ.");
   }
 
-  const fullHtml = decodeSmartBuffer(merged.buffer);
-  const rawParts = fullHtml.split(/<mbp:pagebreak\s*\/?>/i);
-  const chapters = [];
-
-  for (let i = 0; i < rawParts.length; i++) {
-    const clean = htmlToCleanText(rawParts[i]);
-    if (clean.length < 40) continue;
-    const firstLine = clean.split("\n")[0].trim();
-    const chTitle = (firstLine.length > 2 && firstLine.length < 80) ? firstLine : ("Chương " + (chapters.length + 1));
-    chapters.push({ title: chTitle, content: clean });
-  }
-
-  if (chapters.length === 0) {
-    const fallbackClean = htmlToCleanText(fullHtml);
-    const paras = fallbackClean.split("\n\n");
-    for (let i = 0; i < paras.length; i += 45) {
-      const slice = paras.slice(i, i + 45).join("\n\n");
-      if (slice.trim()) chapters.push({ title: "Phần " + (chapters.length + 1), content: slice });
+  // Kiểm tra Joint MOBI / KF8 (có bản ghi BOUNDARY): thử đọc KF8 trước, dự phòng MOBI cổ điển
+  const candidateHeaders = [0];
+  for (let i = 0; i < numRecords - 1; i++) {
+    const rStart = offsets[i];
+    const rEnd = offsets[i + 1];
+    if (rEnd - rStart === 8 && readAsciiTag(bytes, rStart, 8) === "BOUNDARY") {
+      candidateHeaders.unshift(i + 1);
+      break;
     }
   }
 
-  return { title, author, format: "mobi", chapters };
+  let extracted = null;
+  let lastErr = null;
+  for (const headerIdx of candidateHeaders) {
+    try {
+      extracted = extractMobiSection(view, bytes, offsets, numRecords, headerIdx, fallbackTitle);
+      if (extracted && extracted.fullHtml && extracted.fullHtml.trim().length > 0) break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!extracted) throw lastErr || new Error("Không giải mã được nội dung MOBI.");
+
+  const { title, author, fullHtml } = extracted;
+  const rawParts = fullHtml.split(/<mbp:pagebreak\s*\/?\s*>/i);
+  const chapters = [];
+  for (const part of rawParts) {
+    const clean = htmlToCleanText(part);
+    if (clean.length < 25) continue;
+    const parsedPart = new DOMParser().parseFromString(part, "text/html");
+    const heading = parsedPart.querySelector("h1,h2,h3,h4,title");
+    const headingText = heading ? repairUniversalVietnameseText(heading.textContent) : "";
+    const firstLine = clean.split("\n")[0].trim();
+    const chTitle = (headingText && headingText.length <= 90)
+      ? headingText
+      : ((firstLine.length > 2 && firstLine.length < 80) ? firstLine : "Phần " + (chapters.length + 1));
+    chapters.push({ title: chTitle, content: clean });
+  }
+  if (!chapters.length) {
+    const fallbackClean = htmlToCleanText(fullHtml);
+    const paragraphs = fallbackClean.split(/\n{2,}/);
+    for (let i = 0; i < paragraphs.length; i += 45) {
+      const text = paragraphs.slice(i, i + 45).join("\n\n");
+      if (text.trim()) chapters.push({ title: "Phần " + (chapters.length + 1), content: text });
+    }
+  }
+  if (!chapters.length) throw new Error("Sách chỉ chứa hình ảnh (truyện tranh/scan) hoặc không có văn bản đọc được.");
+  return { title: repairUniversalVietnameseText(title), author, format: "mobi", chapters };
 }
 
 async function parsePdfBuffer(buffer, fallbackTitle) {
@@ -994,6 +1234,111 @@ async function parsePdfBuffer(buffer, fallbackTitle) {
   return { title: fallbackTitle, author: "Tài liệu PDF", format: "pdf", chapters };
 }
 
+async function parseDocxBuffer(buffer, fallbackTitle, isOdt = false) {
+  await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+  const zip = await JSZip.loadAsync(buffer);
+  const xmlPath = isOdt ? "content.xml" : "word/document.xml";
+  const xmlFile = zip.file(xmlPath);
+  if (!xmlFile) throw new Error("Không tìm thấy nội dung trong tệp " + (isOdt ? "ODT" : "DOCX"));
+  const xml = await xmlFile.async("text");
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("Tệp văn bản bị lỗi hoặc không đúng định dạng");
+  const allowed = isOdt ? new Set(["p", "h"]) : new Set(["p"]);
+  const paragraphs = Array.from(doc.getElementsByTagName("*"))
+    .filter(el => allowed.has(el.localName));
+  const text = paragraphs.map(el => repairUniversalVietnameseText(el.textContent || "")).filter(Boolean).join("\n\n");
+  if (!text.trim()) throw new Error("Không trích xuất được văn bản trong tài liệu");
+  return { title: fallbackTitle, author: "Tài liệu", format: isOdt ? "odt" : "docx", chapters: [{ title: "Nội dung", content: text }] };
+}
+
+function parseRtfBuffer(buffer, fallbackTitle) {
+  let raw = decodeSmartBuffer(buffer);
+  if (!raw.trimStart().startsWith("{\\rtf")) throw new Error("Tệp RTF không hợp lệ");
+  const cp = Number((raw.match(/\\ansicpg(\d+)/i) || [])[1] || 1252);
+  const encoding = cp === 1258 ? "windows-1258" : "windows-1252";
+  raw = raw.replace(/(?:\\'[0-9a-f]{2})+/gi, run => {
+    const bytes = run.match(/[0-9a-f]{2}/gi).map(hex => parseInt(hex, 16));
+    try { return new TextDecoder(encoding).decode(new Uint8Array(bytes)); }
+    catch (_) { return new TextDecoder("windows-1252").decode(new Uint8Array(bytes)); }
+  });
+  raw = raw.replace(/\\u(-?\d+)\??/g, (_, n) => String.fromCharCode((Number(n) + 65536) % 65536));
+  raw = raw.replace(/\\(par|line)\b ?/gi, "\n\n").replace(/\\tab\b ?/gi, "\t");
+  raw = raw.replace(/\\[a-zA-Z]+-?\d* ?/g, "");
+  raw = raw.replace(/\\([{}\\])/g, "$1").replace(/[{}]/g, "");
+  const text = repairUniversalVietnameseText(raw);
+  if (!text) throw new Error("Không trích xuất được văn bản trong RTF");
+  return { title: fallbackTitle, author: "Tài liệu", format: "rtf", chapters: [{ title: "Nội dung", content: text }] };
+}
+
+function parseFb2Buffer(buffer, fallbackTitle) {
+  const raw = decodeSmartBuffer(buffer);
+  const doc = new DOMParser().parseFromString(raw, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("Tệp FB2 bị lỗi hoặc không đúng định dạng");
+  const first = (name) => doc.getElementsByTagNameNS("*", name)[0];
+  const title = repairUniversalVietnameseText(first("book-title")?.textContent || fallbackTitle);
+  const author = repairUniversalVietnameseText(first("author")?.textContent || "Tác giả");
+  const bodies = Array.from(doc.getElementsByTagNameNS("*", "body"));
+  const chapters = [];
+  for (const body of bodies) {
+    const sections = Array.from(body.children).filter(el => el.localName === "section");
+    for (const section of (sections.length ? sections : [body])) {
+      const heading = section.querySelector("title");
+      const headingText = heading ? repairUniversalVietnameseText(heading.textContent) : "";
+      const lines = Array.from(section.querySelectorAll("p, subtitle, epigraph p"))
+        .map(el => repairUniversalVietnameseText(el.textContent || "")).filter(Boolean);
+      if (lines.length) chapters.push({ title: headingText || "Phần " + (chapters.length + 1), content: lines.join("\n\n") });
+    }
+  }
+  if (!chapters.length) throw new Error("Không trích xuất được nội dung FB2");
+  return { title, author, format: "fb2", chapters };
+}
+
+function parseHtmlBookBuffer(buffer, fallbackTitle) {
+  const raw = decodeSmartBuffer(buffer);
+  const doc = new DOMParser().parseFromString(raw, "text/html");
+  doc.querySelectorAll("script,style,noscript,nav,header,footer").forEach(el => el.remove());
+  const title = repairUniversalVietnameseText(doc.querySelector("title")?.textContent || fallbackTitle);
+  const content = htmlToCleanText(doc.body?.innerHTML || raw);
+  if (!content) throw new Error("Không tìm thấy văn bản có thể đọc trong trang HTML");
+  return { title, author: "Tài liệu", format: "html", chapters: [{ title: "Nội dung", content }] };
+}
+
+async function parseAnyBookBuffer(buf, fileNameHint) {
+  const baseName = (fileNameHint || "Sách mới").replace(/\.[^.]+$/, "") || "Sách mới";
+  const bytes = new Uint8Array(buf.slice(0, 80));
+  const headStr = readAsciiTag(bytes, 0, Math.min(80, bytes.length));
+  const palmTag = readAsciiTag(bytes, 60, 8);
+
+  if (palmTag === "BOOKMOBI" || palmTag === "TEXtREAd" || /\.(mobi|prc|azw|azw3)$/i.test(fileNameHint)) {
+    return parseMobiBuffer(buf, baseName);
+  }
+  if (bytes[0] === 0x50 && bytes[1] === 0x4B) {
+    if (/\.docx$/i.test(fileNameHint)) return await parseDocxBuffer(buf, baseName, false);
+    if (/\.odt$/i.test(fileNameHint)) return await parseDocxBuffer(buf, baseName, true);
+    return await parseEpubBuffer(buf, baseName);
+  }
+  if (headStr.startsWith("%PDF") || /\.pdf$/i.test(fileNameHint)) {
+    return await parsePdfBuffer(buf, baseName);
+  }
+  if (/\.fb2$/i.test(fileNameHint)) {
+    return parseFb2Buffer(buf, baseName);
+  }
+  if (/\.rtf$/i.test(fileNameHint) || headStr.trimStart().startsWith("{\\rtf")) {
+    return parseRtfBuffer(buf, baseName);
+  }
+  if (/\.(html?|xhtml)$/i.test(fileNameHint)) {
+    return parseHtmlBookBuffer(buf, baseName);
+  }
+  const txt = repairUniversalVietnameseText(decodeSmartBuffer(buf));
+  if (!txt) throw new Error("Tệp trống hoặc không có văn bản đọc được.");
+  return {
+    title: baseName,
+    author: "Tệp văn bản",
+    format: (fileNameHint.split(".").pop() || "txt").toLowerCase(),
+    chapters: [{ title: "Nội dung", content: txt }]
+  };
+}
+
 /* ============================================================================
    5. APP STATE, PAGINATION & KINDLE RENDERER
 ============================================================================ */
@@ -1030,7 +1375,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 3000);
 }
 
 function getCurrentBook() {
@@ -1055,14 +1400,16 @@ function paginateCurrentChapter() {
   const chapter = book.chapters[state.chapterIdx];
 
   const viewport = document.getElementById("page-viewport");
-  const vpW = Math.max(240, (viewport && viewport.clientWidth) || (window.innerWidth - 40));
-  const vpH = Math.max(300, (viewport && viewport.clientHeight) || (window.innerHeight - 80));
+  const vpW = Math.max(160, (viewport && viewport.clientWidth) || (window.innerWidth - 40));
+  const vpH = Math.max(80, (viewport && viewport.clientHeight) || (window.innerHeight - 80));
 
   const measurer = document.createElement("div");
+  measurer.className = "page-measurer";
+  measurer.setAttribute("aria-hidden", "true");
   measurer.style.cssText =
-    "position:fixed; left:-9999px; top:0; width:" + vpW + "px;" +
+    "position:fixed; left:-10000px; top:0; width:" + vpW + "px;" +
     "font-family:" + state.fontFamily + "; font-size:" + state.fontSize + "px;" +
-    "line-height:" + state.lineHeight + "; text-align:justify; word-break:break-word;";
+    "line-height:" + state.lineHeight + "; text-align:justify; hyphens:auto; word-break:normal; overflow-wrap:anywhere;";
   document.body.appendChild(measurer);
 
   const paragraphs = chapter.content.split(/\n+/).map(p => p.trim()).filter(Boolean);
@@ -1435,29 +1782,13 @@ async function importFromDriveFileId(fileId, fileNameHint = "Sách Google Drive"
   const res = await fetch(directUrl);
   if (!res.ok) throw new Error("Không tải được file (hãy bật chia sẻ 'Bất kỳ ai có đường liên kết')");
   const buf = await res.arrayBuffer();
-  const headBytes = new Uint8Array(buf.slice(0, 64));
-  const headStr = new TextDecoder("latin1").decode(headBytes);
+  const headStr = readAsciiTag(new Uint8Array(buf.slice(0, 64)), 0, 64);
 
   if (headStr.startsWith("<!DOCTYPE") || headStr.startsWith("<html")) {
     throw new Error("Google Drive yêu cầu xác nhận tệp lớn hoặc tệp chưa mở quyền công khai.");
   }
 
-  let parsed;
-  if (headBytes[0] === 0x50 && headBytes[1] === 0x4B) {
-    parsed = await parseEpubBuffer(buf, fileNameHint);
-  } else if (headStr.startsWith("%PDF")) {
-    parsed = await parsePdfBuffer(buf, fileNameHint);
-  } else if (headStr.includes("BOOKMOBI") || headStr.includes("TEXtREAd")) {
-    parsed = parseMobiBuffer(buf, fileNameHint);
-  } else {
-    const txt = repairUniversalVietnameseText(decodeSmartBuffer(buf));
-    parsed = {
-      title: fileNameHint,
-      author: "Google Drive",
-      format: "txt",
-      chapters: [{ title: "Nội dung", content: txt }]
-    };
-  }
+  const parsed = await parseAnyBookBuffer(buf, fileNameHint);
 
   const newBook = {
     id: "gdrive-" + fileId,
@@ -1466,11 +1797,12 @@ async function importFromDriveFileId(fileId, fileNameHint = "Sách Google Drive"
     format: parsed.format,
     chapters: parsed.chapters
   };
-  await dbSaveBook(newBook);
-  books = [...SAMPLE_BOOKS, ...(await dbGetAllBooks())];
+  books = [...books.filter(book => book.id !== newBook.id), newBook];
   openBookById(newBook.id);
   closeModals();
   showToast("Đã mở: " + newBook.title);
+  // Lưu nền sau khi sách đã xuất hiện trên trang đọc; Safari có thể trì hoãn IndexedDB.
+  dbSaveBook(newBook);
 }
 
 /* ============================================================================
@@ -1501,7 +1833,7 @@ function switchLibTab(tab) {
         '<button class="btn" style="flex:1;" onclick="document.getElementById(\'file-input\').click()">📂 Mở file trên máy</button>' +
         '<button class="btn" onclick="repairAllBooksFont()">🛠 Sửa font tất cả</button>' +
       '</div>' +
-      '<div style="font-size:12px; color:var(--muted);">Hỗ trợ: .epub, .mobi, .prc, .azw, .pdf, .txt, .md</div>' +
+      '<div style="font-size:12px; line-height:1.45; color:var(--muted);">Hỗ trợ: MOBI / PRC / AZW / AZW3 (PalmDOC, Joint MOBI/KF8 & Huff/CDIC không DRM), EPUB, PDF có chữ, TXT/MD, HTML, FB2, RTF, DOCX, ODT.</div>' +
       '<div id="book-list" style="display:flex; flex-direction:column; gap:8px;"></div>';
     const list = document.getElementById("book-list");
     books.forEach(b => {
@@ -1806,6 +2138,8 @@ document.getElementById("btn-bookmark").addEventListener("click", () => {
 document.getElementById("btn-tts").addEventListener("click", () => {
   const panel = document.getElementById("tts-panel");
   panel.style.display = panel.style.display === "none" ? "flex" : "none";
+  document.body.classList.toggle("tts-panel-open", panel.style.display !== "none");
+  requestAnimationFrame(() => { paginateCurrentChapter(); renderCurrentPage(); });
 });
 document.getElementById("btn-tts-play").addEventListener("click", () => toggleTtsPlay());
 document.getElementById("btn-tts-voice").addEventListener("click", () => openSettingsModal());
@@ -1875,19 +2209,8 @@ document.getElementById("file-input").addEventListener("change", async (e) => {
   if (!file) return;
   try {
     showToast("Đang mở sách: " + file.name);
-    const buf = await file.arrayBuffer();
-    const baseName = file.name.replace(/\.[^.]+$/, "");
-    let parsed;
-    if (/\.epub$/i.test(file.name)) {
-      parsed = await parseEpubBuffer(buf, baseName);
-    } else if (/\.(mobi|prc|azw)$/i.test(file.name)) {
-      parsed = parseMobiBuffer(buf, baseName);
-    } else if (/\.pdf$/i.test(file.name)) {
-      parsed = await parsePdfBuffer(buf, baseName);
-    } else {
-      const txt = repairUniversalVietnameseText(decodeSmartBuffer(buf));
-      parsed = { title: baseName, author: "Tệp văn bản", format: "txt", chapters: [{ title: "Nội dung", content: txt }] };
-    }
+    const buf = await readFileAsArrayBuffer(file);
+    const parsed = await parseAnyBookBuffer(buf, file.name);
     const newBook = {
       id: "local-" + Date.now(),
       title: parsed.title,
@@ -1895,11 +2218,12 @@ document.getElementById("file-input").addEventListener("change", async (e) => {
       format: parsed.format,
       chapters: parsed.chapters
     };
-    await dbSaveBook(newBook);
-    books = [...SAMPLE_BOOKS, ...(await dbGetAllBooks())];
+    // Hiển thị/mở trước để việc lưu IndexedDB chậm hoặc bị chặn không làm mất sách.
+    books = [...books.filter(book => book.id !== newBook.id), newBook];
     openBookById(newBook.id);
     closeModals();
     showToast("Đã nạp xong: " + newBook.title);
+    dbSaveBook(newBook);
   } catch (err) {
     showToast("Lỗi đọc tệp: " + err.message);
   }
@@ -1933,21 +2257,32 @@ function updateClocks() {
 updateClocks();
 setInterval(updateClocks, 15000);
 
-window.addEventListener("resize", () => {
-  paginateCurrentChapter();
-  renderCurrentPage();
-});
+let reflowTimer = null;
+function scheduleReflow() {
+  clearTimeout(reflowTimer);
+  reflowTimer = setTimeout(() => {
+    if (!getCurrentBook()) return;
+    paginateCurrentChapter();
+    renderCurrentPage();
+  }, 120);
+}
+window.addEventListener("resize", scheduleReflow, { passive: true });
+if ("ResizeObserver" in window) {
+  const viewportObserver = new ResizeObserver(scheduleReflow);
+  viewportObserver.observe(document.getElementById("page-viewport"));
+}
 
 applyThemeAndTypography();
 paginateCurrentChapter();
 renderCurrentPage();
 
 dbGetAllBooks().then(saved => {
-  if (saved && saved.length > 0) {
-    books = [...SAMPLE_BOOKS, ...saved];
-    paginateCurrentChapter();
-    renderCurrentPage();
-  }
+  const stored = Array.isArray(saved) ? saved : [];
+  const storedIds = new Set(stored.map(book => book.id));
+  const justImported = books.filter(book => !book.id.startsWith("sample-") && !storedIds.has(book.id));
+  books = [...SAMPLE_BOOKS, ...stored, ...justImported];
+  paginateCurrentChapter();
+  renderCurrentPage();
 });
 </script>
 </body>
