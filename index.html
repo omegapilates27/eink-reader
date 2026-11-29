@@ -1,16 +1,15 @@
 <!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="E-Ink Reader" />
-  <meta name="theme-color" content="#e5e4df" />
-  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" />
-  <link id="pwa-manifest-link" rel="manifest" />
-  <title>E-Ink Reader — Đọc & Nghe Sách Giấy Điện Tử</title>
+<html lang="vi" style="--reader-font: Georgia, &quot;Times New Roman&quot;, serif; --reader-size: 20px; --reader-line-height: 1.7; --reader-align: justify; --col-max-width: 720px;"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="E-Ink Reader">
+  <meta name="theme-color" content="#e5e4df">
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+  <link id="pwa-manifest-link" rel="manifest" href="blob:https://omegapilates27.github.io/83fd0eb8-10fd-4aa8-9c0d-6f95afc8eb62">
+  <title>E-Ink Reader — Đọc &amp; Nghe Sách Giấy Điện Tử</title>
 
   <style>
     /* ==========================================================================
@@ -571,17 +570,17 @@
   <!-- Subtle 3% Matte E-Paper Texture Overlay (pointer-events: none) -->
   <svg id="paper-grain-overlay" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
     <filter id="eink-noise">
-      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
-      <feColorMatrix type="saturate" values="0" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch"></feTurbulence>
+      <feColorMatrix type="saturate" values="0"></feColorMatrix>
     </filter>
-    <rect width="100%" height="100%" filter="url(#eink-noise)" />
+    <rect width="100%" height="100%" filter="url(#eink-noise)"></rect>
   </svg>
 
   <!-- Full-Screen E-Ink Refresh Flash Overlay (pointer-events: none) -->
-  <div id="eink-refresh-flash"></div>
+  <div id="eink-refresh-flash" class=""></div>
 
   <!-- Persistent Audio Element for Lock-Screen Neural AI Playback -->
-  <audio id="neural-audio-player" playsinline preload="auto"></audio>
+  <audio id="neural-audio-player" playsinline="" preload="auto"></audio>
 
   <!-- ========================================================================
        FIXED 3-ZONE DEVICE SHELL
@@ -590,22 +589,22 @@
     <!-- 1. TOP TOOLBAR -->
     <header id="top-bar">
       <div class="toolbar-group">
-        <button id="btn-library" type="button" class="eink-btn eink-btn-compact" title="Thư viện & Kho EPUB">
+        <button id="btn-library" type="button" class="eink-btn eink-btn-compact" title="Thư viện &amp; Kho EPUB">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
           </svg>
           <span class="btn-label-desktop">Thư viện</span>
         </button>
 
-        <button id="btn-toc" type="button" class="eink-btn eink-btn-compact" title="Mục lục & Dấu trang">
+        <button id="btn-toc" type="button" class="eink-btn eink-btn-compact" title="Mục lục &amp; Dấu trang">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="8" y1="6" x2="21" y2="6" />
-            <line x1="8" y1="12" x2="21" y2="12" />
-            <line x1="8" y1="18" x2="21" y2="18" />
-            <line x1="3" y1="6" x2="3.01" y2="6" />
-            <line x1="3" y1="12" x2="3.01" y2="12" />
-            <line x1="3" y1="18" x2="3.01" y2="18" />
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
           </svg>
           <span class="btn-label-desktop">Mục lục</span>
         </button>
@@ -617,14 +616,14 @@
         </button>
         <button id="btn-top-font-dec" type="button" class="eink-btn eink-btn-compact" title="Thu nhỏ chữ">A-</button>
         <button id="btn-top-font-inc" type="button" class="eink-btn eink-btn-compact" title="Phóng to chữ">A+</button>
-        <button id="btn-toggle-tts-bar" type="button" class="eink-btn eink-btn-compact" title="Nghe đọc sách & Hẹn giờ ngủ">
+        <button id="btn-toggle-tts-bar" type="button" class="eink-btn eink-btn-compact" title="Nghe đọc sách &amp; Hẹn giờ ngủ">
           <span>🎧</span>
           <span>Nghe</span>
         </button>
-        <button id="btn-settings" type="button" class="eink-btn eink-btn-compact" title="Cài đặt hiển thị & Sửa lỗi chữ">Aa</button>
+        <button id="btn-settings" type="button" class="eink-btn eink-btn-compact" title="Cài đặt hiển thị &amp; Sửa lỗi chữ">Aa</button>
         <button id="btn-top-bookmark" type="button" class="eink-btn eink-btn-compact" title="Đánh dấu trang">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
           </svg>
         </button>
       </div>
@@ -636,13 +635,13 @@
 
       <div id="reader-frame">
         <div id="running-header">
-          <span id="running-book-title">Dế Mèn Phiêu Lưu Ký</span>
-          <span id="running-chapter-title">Chương 1: Bài học đường đời đầu tiên</span>
+          <span id="running-book-title">Search inside yourself</span>
+          <span id="running-chapter-title">Search inside yourself</span>
         </div>
 
         <!-- Mode 1: Fast Deterministic Paginated Viewport -->
-        <div id="paginated-viewport">
-          <div id="page-content-box" class="reader-typography"></div>
+        <div id="paginated-viewport" class="">
+          <div id="page-content-box" class="reader-typography" style="max-height: 680px;"><p class="no-indent">trĂ thĂ´ng minh cảm xĂºc. ChuyĂªn gia nĂy lĂ một người viết rất tĂi năng. Một người bạn đĂ£ khuyến khĂch anh viết một quyển sĂ¡ch về trĂ thĂ´ng minh cảm xĂºc vĂ sự tỉnh thức. Anh cảm thấy mĂ¬nh cĂ³ cảm hứng nhưng khĂ´ng thể tĂ¬m được thời điểm thĂch hợp. VĂ¬ váºy, người bạn kia đĂ£ viết quyển sĂ¡ch hộ anh. TĂ´i lĂ người bạn kia vĂ đĂ¢y lĂ quyển sĂ¡ch. Cảm ơn anh, Danny, vĂ¬ đĂ£ tin tưởng giao phĂ³ cho tĂ´i viết quyển sĂ¡ch nĂy. Chia sẽ ebook: http: //downloadsachmienphi. com/ Tham gia cộng đồng chia sẽ sĂ¡ch: Fanpage: https: //www. facebook. com/downloadsachfree Cộng đồng Google: http: //bit. ly/downloadsach Lời nĂ³i đầuáº¤n tượng đầu tiĂªn của tĂ´i về Google được định hĂ¬nh bởi Chade-Meng Tan, hay Meng. Meng lĂ nhĂ¢n viĂªn lễ tĂ¢n khĂ´ng chĂnh thức</p></div>
         </div>
 
         <!-- Mode 2: Vertical Scroll Viewport -->
@@ -688,20 +687,18 @@
         <div class="tts-row-main">
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
             <button id="btn-tts-prev" type="button" class="eink-btn eink-btn-compact" title="Câu trước">⏮</button>
-            <button id="btn-tts-play-pause" type="button" class="eink-btn active" style="min-width:96px;">▶ Nghe</button>
+            <button id="btn-tts-play-pause" type="button" class="eink-btn" style="min-width:96px;">▶ Nghe</button>
             <button id="btn-tts-next" type="button" class="eink-btn eink-btn-compact" title="Câu sau">⏭</button>
           </div>
 
-          <div id="tts-status-text" style="flex:1; min-width:0; font-size:12px; color:var(--muted); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 4px;">
-            Sẵn sàng đọc tiếng Việt
-          </div>
+          <div id="tts-status-text" style="flex:1; min-width:0; font-size:12px; color:var(--muted); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 4px;">Sẵn sàng đọc văn bản</div>
 
           <button id="btn-close-tts-bar" type="button" class="eink-btn eink-btn-compact" title="Đóng">✕</button>
         </div>
 
         <div class="tts-grid-4">
-          <button id="btn-tts-speed" type="button" class="eink-btn eink-btn-compact" style="font-family:monospace;">1.0x</button>
-          <button id="btn-tts-voice" type="button" class="eink-btn eink-btn-compact" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Giọng đọc</button>
+          <button id="btn-tts-speed" type="button" class="eink-btn eink-btn-compact" style="font-family:monospace;">1x</button>
+          <button id="btn-tts-voice" type="button" class="eink-btn eink-btn-compact" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Linh</button>
           <button id="btn-tts-timer" type="button" class="eink-btn eink-btn-compact" style="font-family:monospace;">⏱ Hẹn giờ</button>
           <button id="btn-tts-screen-off" type="button" class="eink-btn eink-btn-compact">🌙 Tắt MH</button>
         </div>
@@ -713,15 +710,11 @@
       <button id="btn-prev-page" type="button" class="eink-btn" style="min-width:86px; flex-shrink:0;">◀ Trước</button>
 
       <div style="flex:1; min-width:0; text-align:center; line-height:1.25;">
-        <div id="footer-page-summary" style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-          Trang 1 / 1 • 0%
-        </div>
+        <div id="footer-page-summary" style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Trang 6 / 16 • 33%</div>
         <div style="font-size:11px; color:var(--muted); margin-top:2px;">
-          <span id="footer-clock" style="font-family:monospace;">--:--</span>
+          <span id="footer-clock" style="font-family:monospace;">13:24</span>
           <span> • </span>
-          <button id="btn-bookmark-inline" type="button" style="background:none; border:none; color:var(--muted); text-decoration:underline; font-weight:600; font-size:11px; cursor:pointer; padding:0;">
-            Đánh dấu trang
-          </button>
+          <button id="btn-bookmark-inline" type="button" style="background:none; border:none; color:var(--muted); text-decoration:underline; font-weight:600; font-size:11px; cursor:pointer; padding:0;">Đánh dấu trang</button>
         </div>
       </div>
 
@@ -734,7 +727,7 @@
        ======================================================================== -->
   <div id="bedtime-blackout-overlay" class="hidden" role="dialog" aria-label="Tắt màn hình ban đêm">
     <div>
-      <div id="blackout-clock" style="font-size:26px; font-family:monospace; font-weight:600; letter-spacing:2px; margin-bottom:4px;">23:30</div>
+      <div id="blackout-clock" style="font-size:26px; font-family:monospace; font-weight:600; letter-spacing:2px; margin-bottom:4px;">13:24</div>
       <div id="blackout-book-title" style="font-size:12px; font-weight:600; max-width:85vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
         Đang phát sách nói...
       </div>
@@ -759,7 +752,7 @@
   </div>
 
   <!-- TOAST MESSAGE -->
-  <div id="toast-box" class="hidden"></div>
+  <div id="toast-box" class="hidden">Cỡ chữ: 20px</div>
 
   <!-- ========================================================================
        MODAL 1: DISPLAY SETTINGS & VIETNAMESE TEXT FIXER (Aa)
@@ -767,7 +760,7 @@
   <div id="modal-settings" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <strong style="font-size:15px; text-transform:uppercase;">Hiển thị & Sửa lỗi chữ</strong>
+        <strong style="font-size:15px; text-transform:uppercase;">Hiển thị &amp; Sửa lỗi chữ</strong>
         <button type="button" data-close="modal-settings" class="eink-btn">Đóng ✕</button>
       </div>
 
@@ -782,20 +775,20 @@
       <div class="section-box">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
           <div>
-            <div style="font-size:14px; font-weight:700;">Tự động sửa font & ghép chữ Tiếng Việt</div>
-            <div style="font-size:12px; color:var(--muted);">Sửa lỗi TCVN3, VNI, Mojibake & tách chữ ("đ ổ i" → "đổi")</div>
+            <div style="font-size:14px; font-weight:700;">Tự động sửa font &amp; ghép chữ Tiếng Việt</div>
+            <div style="font-size:12px; color:var(--muted);">Sửa lỗi TCVN3, VNI, Mojibake &amp; tách chữ ("đ ổ i" → "đổi")</div>
           </div>
-          <button type="button" id="btn-toggle-vn-repair" class="eink-btn" style="flex-shrink:0;">Đang bật</button>
+          <button type="button" id="btn-toggle-vn-repair" class="eink-btn active" style="flex-shrink:0;">Đang bật</button>
         </div>
         <button type="button" id="btn-repair-current-book" class="eink-btn" style="width:100%; font-size:13px;">
-          Sửa lỗi font & tách chữ toàn bộ sách đang đọc
+          Sửa lỗi font &amp; tách chữ toàn bộ sách đang đọc
         </button>
       </div>
 
       <div style="margin-bottom:14px;">
         <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Màu nền giấy E-Ink</div>
         <div class="grid-3">
-          <button type="button" data-set-theme="classic" class="theme-opt eink-btn" style="flex-direction:column; padding:8px; height:auto;">
+          <button type="button" data-set-theme="classic" class="theme-opt eink-btn active" style="flex-direction:column; padding:8px; height:auto;">
             <span style="width:18px; height:18px; border-radius:50%; border:1px solid #000; background:#e5e4df;"></span>
             <span style="font-size:12px;">Mặc định</span>
           </button>
@@ -813,7 +806,7 @@
       <div style="margin-bottom:14px;">
         <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Phông chữ</div>
         <div class="grid-3">
-          <button type="button" data-set-font="serif" class="font-opt eink-btn" style="font-family:Georgia,serif;">Có chân</button>
+          <button type="button" data-set-font="serif" class="font-opt eink-btn active" style="font-family:Georgia,serif;">Có chân</button>
           <button type="button" data-set-font="sans" class="font-opt eink-btn" style="font-family:sans-serif;">Không chân</button>
           <button type="button" data-set-font="mono" class="font-opt eink-btn" style="font-family:monospace;">Đơn cách</button>
         </div>
@@ -822,11 +815,11 @@
       <div style="margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
           <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted);">Cỡ chữ</span>
-          <strong id="val-font-size" style="font-size:13px; font-family:monospace;">19px</strong>
+          <strong id="val-font-size" style="font-size:13px; font-family:monospace;">20px</strong>
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
           <button type="button" id="btn-font-dec" class="eink-btn">A−</button>
-          <input id="slider-font-size" type="range" min="14" max="30" step="1" value="19" class="eink-slider" />
+          <input id="slider-font-size" type="range" min="14" max="30" step="1" value="19" class="eink-slider">
           <button type="button" id="btn-font-inc" class="eink-btn">A+</button>
         </div>
       </div>
@@ -838,7 +831,7 @@
         </div>
         <div style="display:flex; align-items:center; gap:10px;">
           <button type="button" id="btn-lh-dec" class="eink-btn">−</button>
-          <input id="slider-line-height" type="range" min="1.4" max="2.0" step="0.1" value="1.7" class="eink-slider" />
+          <input id="slider-line-height" type="range" min="1.4" max="2.0" step="0.1" value="1.7" class="eink-slider">
           <button type="button" id="btn-lh-inc" class="eink-btn">+</button>
         </div>
       </div>
@@ -847,14 +840,14 @@
         <div>
           <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Chế độ đọc</div>
           <div class="grid-2">
-            <button type="button" data-set-mode="paginated" class="mode-opt eink-btn" style="font-size:12px;">Lật trang</button>
+            <button type="button" data-set-mode="paginated" class="mode-opt eink-btn active" style="font-size:12px;">Lật trang</button>
             <button type="button" data-set-mode="scroll" class="mode-opt eink-btn" style="font-size:12px;">Cuộn dọc</button>
           </div>
         </div>
         <div>
           <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Căn lề</div>
           <div class="grid-2">
-            <button type="button" data-set-align="justify" class="align-opt eink-btn" style="font-size:12px;">Căn đều</button>
+            <button type="button" data-set-align="justify" class="align-opt eink-btn active" style="font-size:12px;">Căn đều</button>
             <button type="button" data-set-align="left" class="align-opt eink-btn" style="font-size:12px;">Căn trái</button>
           </div>
         </div>
@@ -864,7 +857,7 @@
         <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Khổ rộng trang</div>
         <div class="grid-3">
           <button type="button" data-set-width="narrow" class="width-opt eink-btn" style="font-size:12px;">Hẹp</button>
-          <button type="button" data-set-width="medium" class="width-opt eink-btn" style="font-size:12px;">Vừa</button>
+          <button type="button" data-set-width="medium" class="width-opt eink-btn active" style="font-size:12px;">Vừa</button>
           <button type="button" data-set-width="wide" class="width-opt eink-btn" style="font-size:12px;">Rộng</button>
         </div>
       </div>
@@ -874,7 +867,7 @@
           <div style="font-size:14px; font-weight:700;">Chớp làm tươi E-Ink</div>
           <div style="font-size:12px; color:var(--muted);">Khử bóng mờ sau mỗi 6 lần lật trang</div>
         </div>
-        <button type="button" id="btn-toggle-eink-refresh" class="eink-btn">Đang bật</button>
+        <button type="button" id="btn-toggle-eink-refresh" class="eink-btn active">Đang bật</button>
       </div>
     </div>
   </div>
@@ -908,40 +901,118 @@
   <!-- ========================================================================
        MODAL 3: LIBRARY, UPDATED FREE EPUB SOURCES & PWA / INDEX.HTML EXPORT
        ======================================================================== -->
-  <div id="modal-library" class="modal-fullscreen hidden">
+  <div id="modal-library" class="modal-fullscreen">
     <div style="padding: max(10px, env(safe-area-inset-top)) 14px 10px 14px; border-bottom:1.5px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
-      <strong style="font-size:16px;">Thư viện & Kho Sách E-Ink</strong>
+      <strong style="font-size:16px;">Thư viện &amp; Kho Sách E-Ink</strong>
       <button type="button" data-close="modal-library" class="eink-btn">Đóng ✕</button>
     </div>
 
     <div class="grid-3" style="padding:10px 12px; background-color:var(--surface); border-bottom:1.5px solid var(--border); flex-shrink:0;">
-      <button type="button" id="lib-tab-books" class="lib-tab-btn eink-btn active" style="font-size:13px;">Sách của tôi</button>
+      <button type="button" id="lib-tab-books" class="lib-tab-btn eink-btn" style="font-size:13px;">Sách của tôi</button>
       <button type="button" id="lib-tab-gdrive" class="lib-tab-btn eink-btn" style="font-size:13px;">Google Drive</button>
-      <button type="button" id="lib-tab-pwa" class="lib-tab-btn eink-btn" style="font-size:13px;">Cài iPhone / HTML</button>
+      <button type="button" id="lib-tab-pwa" class="lib-tab-btn eink-btn active" style="font-size:13px;">Cài iPhone / HTML</button>
     </div>
 
     <!-- TAB 1: SÁCH CỦA TÔI -->
-    <div id="lib-panel-books" style="flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;">
+    <div id="lib-panel-books" style="flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;" class="hidden">
       <div style="padding:12px; border-bottom:1px solid var(--subtle-border); display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0;">
         <label class="eink-btn active" style="flex:1; min-width:200px; cursor:pointer;">
           <span>📂 Mở tệp EPUB / MOBI / PDF / TXT</span>
-          <input id="file-input" type="file" accept=".epub,.mobi,.prc,.azw,.pdf,.txt,.md,application/epub+zip,application/x-mobipocket-ebook,application/pdf,text/plain,text/markdown,*/*" class="hidden" />
+          <input id="file-input" type="file" accept=".epub,.mobi,.prc,.azw,.pdf,.txt,.md,application/epub+zip,application/x-mobipocket-ebook,application/pdf,text/plain,text/markdown,*/*" class="hidden">
         </label>
         <button type="button" id="btn-open-paste" class="eink-btn">Dán văn bản</button>
-        <button type="button" id="btn-repair-all-library" class="eink-btn" title="Sửa lỗi font & tách chữ cho tất cả sách đã lưu">Sửa font tất cả sách</button>
+        <button type="button" id="btn-repair-all-library" class="eink-btn" title="Sửa lỗi font &amp; tách chữ cho tất cả sách đã lưu">Sửa font tất cả sách</button>
       </div>
 
       <div id="pdf-import-progress" class="hidden" style="padding:12px 14px; background-color:var(--surface); border-bottom:1.5px solid var(--border); flex-shrink:0;">
         <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px;">
-          <span id="pdf-progress-text">Đang tải thư viện & xử lý tệp...</span>
-          <span id="pdf-progress-pct" style="font-family:monospace;">0%</span>
+          <span id="pdf-progress-text">Đang lưu vào thư viện...</span>
+          <span id="pdf-progress-pct" style="font-family:monospace;">100%</span>
         </div>
         <div style="width:100%; height:10px; background-color:var(--bg); border:1.5px solid var(--border); border-radius:4px; overflow:hidden;">
-          <div id="pdf-progress-bar" style="height:100%; width:0%; background-color:var(--fg);"></div>
+          <div id="pdf-progress-bar" style="height: 100%; width: 100%; background-color: var(--fg);"></div>
         </div>
       </div>
 
-      <div id="library-books-list" style="padding:14px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; flex:1;"></div>
+      <div id="library-books-list" style="padding:14px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; flex:1;"><div style="border: 1.5px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: var(--surface);">
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-size:11px; font-family:monospace; font-weight:700; padding:3px 7px; border:1px solid var(--subtle-border); border-radius:4px;">MOBI · 1 chương</span>
+                <button type="button" class="btn-del-book eink-btn eink-btn-compact" style="font-size:12px;">Xóa</button>
+              </div>
+              <div style="font-size:15px; font-weight:700; margin-top:8px;">Search inside yourself</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">Chade Meng Tan</div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid var(--subtle-border);">
+              <span style="font-size:12px; color:var(--muted);">Tiến độ: 33%</span>
+              <button type="button" class="btn-open-book eink-btn active">Đang mở</button>
+            </div>
+          </div><div style="border: 1.5px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: var(--bg);">
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-size:11px; font-family:monospace; font-weight:700; padding:3px 7px; border:1px solid var(--subtle-border); border-radius:4px;">MOBI · 1 chương</span>
+                <button type="button" class="btn-del-book eink-btn eink-btn-compact" style="font-size:12px;">Xóa</button>
+              </div>
+              <div style="font-size:15px; font-weight:700; margin-top:8px;">Harry Potter và Mật lệnh Phượng Hoàng - J. K. Rowling</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">J. K. Rowling</div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid var(--subtle-border);">
+              <span style="font-size:12px; color:var(--muted);">Tiến độ: 33%</span>
+              <button type="button" class="btn-open-book eink-btn ">Đọc sách</button>
+            </div>
+          </div><div style="border: 1.5px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: var(--bg);">
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-size:11px; font-family:monospace; font-weight:700; padding:3px 7px; border:1px solid var(--subtle-border); border-radius:4px;">MOBI · 1 chương</span>
+                <button type="button" class="btn-del-book eink-btn eink-btn-compact" style="font-size:12px;">Xóa</button>
+              </div>
+              <div style="font-size:15px; font-weight:700; margin-top:8px;">Harry Potter và Mật lệnh Phượng Hoàng - J. K. Rowling</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">J. K. Rowling</div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid var(--subtle-border);">
+              <span style="font-size:12px; color:var(--muted);">Tiến độ: 0%</span>
+              <button type="button" class="btn-open-book eink-btn ">Đọc sách</button>
+            </div>
+          </div><div style="border: 1.5px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: var(--bg);">
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-size:11px; font-family:monospace; font-weight:700; padding:3px 7px; border:1px solid var(--subtle-border); border-radius:4px;">MOBI · 1 chương</span>
+                <button type="button" class="btn-del-book eink-btn eink-btn-compact" style="font-size:12px;">Xóa</button>
+              </div>
+              <div style="font-size:15px; font-weight:700; margin-top:8px;">Harry Potter và Bảo bối Tử thần J. K. Rowling</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">J. K. Rowling</div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid var(--subtle-border);">
+              <span style="font-size:12px; color:var(--muted);">Tiến độ: 15%</span>
+              <button type="button" class="btn-open-book eink-btn ">Đọc sách</button>
+            </div>
+          </div><div style="border: 1.5px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: var(--bg);">
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-size:11px; font-family:monospace; font-weight:700; padding:3px 7px; border:1px solid var(--subtle-border); border-radius:4px;">Sách mẫu · 2 chương</span>
+                
+              </div>
+              <div style="font-size:15px; font-weight:700; margin-top:8px;">Dế Mèn Phiêu Lưu Ký</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">Tô Hoài</div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid var(--subtle-border);">
+              <span style="font-size:12px; color:var(--muted);">Tiến độ: 0%</span>
+              <button type="button" class="btn-open-book eink-btn ">Đọc sách</button>
+            </div>
+          </div><div style="border: 1.5px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; background: var(--bg);">
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-size:11px; font-family:monospace; font-weight:700; padding:3px 7px; border:1px solid var(--subtle-border); border-radius:4px;">Sách mẫu · 2 chương</span>
+                
+              </div>
+              <div style="font-size:15px; font-weight:700; margin-top:8px;">Hoàng Tử Bé</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">Antoine de Saint-Exupéry</div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid var(--subtle-border);">
+              <span style="font-size:12px; color:var(--muted);">Tiến độ: 0%</span>
+              <button type="button" class="btn-open-book eink-btn ">Đọc sách</button>
+            </div>
+          </div></div>
     </div>
 
     <!-- TAB 2: GOOGLE DRIVE FILE & FOLDER READER -->
@@ -954,7 +1025,7 @@
           </div>
 
           <div style="display:flex; flex-direction:column; gap:8px;">
-            <input id="input-gdrive-url" type="url" placeholder="https://drive.google.com/drive/folders/... hoặc .../file/d/..." class="eink-input" />
+            <input id="input-gdrive-url" type="url" placeholder="https://drive.google.com/drive/folders/... hoặc .../file/d/..." class="eink-input">
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <button type="button" id="btn-gdrive-open" class="eink-btn active" style="flex:1; min-width:170px;">
                 📥 Mở File / Duyệt Thư mục
@@ -966,14 +1037,14 @@
           </div>
 
           <!-- Optional Google Drive API Key Drawer for Listing Folders -->
-          <div id="gdrive-apikey-drawer" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--subtle-border);">
+          <div id="gdrive-apikey-drawer" class="" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--subtle-border);">
             <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Google Drive API Key (Dùng để liệt kê danh sách tệp trong Thư mục)</div>
             <div style="display:flex; gap:6px; margin-bottom:8px;">
-              <input id="input-gdrive-apikey" type="password" placeholder="AIzaSy..." class="eink-input" style="font-family:monospace;" />
+              <input id="input-gdrive-apikey" type="password" placeholder="AIzaSy..." class="eink-input" style="font-family:monospace;">
               <button type="button" id="btn-save-gdrive-apikey" class="eink-btn active" style="flex-shrink:0;">Lưu Key</button>
             </div>
             <div style="font-size:11px; color:var(--muted); line-height:1.5;">
-              <strong>Cách lấy miễn phí 1 phút:</strong> Vào <code>console.cloud.google.com</code> → Tạo dự án mới → Tìm & bật <strong>Google Drive API</strong> → Vào mục <strong>Credentials</strong> → <strong>Create Credentials → API key</strong> rồi dán vào ô trên.
+              <strong>Cách lấy miễn phí 1 phút:</strong> Vào <code>console.cloud.google.com</code> → Tạo dự án mới → Tìm &amp; bật <strong>Google Drive API</strong> → Vào mục <strong>Credentials</strong> → <strong>Create Credentials → API key</strong> rồi dán vào ô trên.
             </div>
           </div>
         </div>
@@ -981,33 +1052,139 @@
         <!-- Progress Bar for Google Drive Download/Listing -->
         <div id="gdrive-status-box" class="section-box hidden" style="background-color:var(--bg);">
           <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px;">
-            <span id="gdrive-status-text">Đang kết nối Google Drive...</span>
-            <span id="gdrive-status-pct" style="font-family:monospace;">...</span>
+            <span id="gdrive-status-text">Đang nhập "Harry Potter va Mat lenh Phuong - J.K.Rowling.mobi" vào thư viện...</span>
+            <span id="gdrive-status-pct" style="font-family:monospace;">85%</span>
           </div>
           <div style="width:100%; height:8px; background-color:var(--surface); border:1.5px solid var(--border); border-radius:4px; overflow:hidden;">
-            <div id="gdrive-status-bar" style="height:100%; width:35%; background-color:var(--fg);"></div>
+            <div id="gdrive-status-bar" style="height: 100%; width: 85%; background-color: var(--fg);"></div>
           </div>
         </div>
 
         <!-- Saved Google Drive Folders -->
-        <div id="gdrive-saved-folders-section" class="hidden" style="margin-bottom:14px;">
+        <div id="gdrive-saved-folders-section" class="" style="margin-bottom:14px;">
           <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Thư mục Drive đã lưu</div>
-          <div id="gdrive-saved-folders-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <div id="gdrive-saved-folders-list" style="display:flex; flex-direction:column; gap:6px;"><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📁 Harry Potter tiếng việt </div>
+              <div style="font-size:11px; font-family:monospace; color:var(--muted);">ID: 1B9bee4sebP-Kz9YMuwr519_ylTvolLGv</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="btn-open-saved-folder eink-btn active" style="font-size:12px;">Mở thư mục</button>
+              <button type="button" class="btn-del-saved-folder eink-btn eink-btn-compact" style="font-size:12px;">✕</button>
+            </div>
+          </div><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📁 Kho Ebook Vbookshop</div>
+              <div style="font-size:11px; font-family:monospace; color:var(--muted);">ID: 1qCmk_PZgFNuP-bBkHXtf3Gk7xSKRku77</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" class="btn-open-saved-folder eink-btn active" style="font-size:12px;">Mở thư mục</button>
+              <button type="button" class="btn-del-saved-folder eink-btn eink-btn-compact" style="font-size:12px;">✕</button>
+            </div>
+          </div></div>
         </div>
 
         <!-- Folder File Listing Results -->
-        <div id="gdrive-folder-results-section" class="hidden">
+        <div id="gdrive-folder-results-section" class="">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-            <strong id="gdrive-folder-title" style="font-size:14px;">Danh sách sách trong thư mục</strong>
-            <span id="gdrive-folder-count" style="font-size:12px; font-family:monospace; color:var(--muted);">0 tệp</span>
+            <strong id="gdrive-folder-title" style="font-size:14px;">📁 Harry Potter tiếng việt </strong>
+            <span id="gdrive-folder-count" style="font-size:12px; font-family:monospace; color:var(--muted);">8 mục</span>
           </div>
-          <div id="gdrive-files-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <div id="gdrive-files-list" style="display:flex; flex-direction:column; gap:8px;"><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">MOBI</span>
+                    <span style="font-size:11px; font-family:monospace; color:var(--muted);">568.5 KB</span>
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">Harry Potter va Bao boi Tu than - J.K. Rowling.mobi</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  Đọc ngay
+                </button>
+              </div><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">MOBI</span>
+                    <span style="font-size:11px; font-family:monospace; color:var(--muted);">1.2 MB</span>
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">Harry Potter va Chiec coc lua - - J.K.Rowling.mobi</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  Đọc ngay
+                </button>
+              </div><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">MOBI</span>
+                    <span style="font-size:11px; font-family:monospace; color:var(--muted);">863.5 KB</span>
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">Harry Potter va Hoang tu lai - - J.K.Rowling.mobi</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  Đọc ngay
+                </button>
+              </div><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">MOBI</span>
+                    <span style="font-size:11px; font-family:monospace; color:var(--muted);">539.6 KB</span>
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">Harry Potter va Hon da phu thuy - J.K.Rowling.mobi</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  Đọc ngay
+                </button>
+              </div><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">MOBI</span>
+                    <span style="font-size:11px; font-family:monospace; color:var(--muted);">1.5 MB</span>
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">Harry Potter va Mat lenh Phuong - J.K.Rowling.mobi</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  Đọc ngay
+                </button>
+              </div><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">MOBI</span>
+                    <span style="font-size:11px; font-family:monospace; color:var(--muted);">782.3 KB</span>
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">Harry Potter va Phong chua bi m - J.K.Rowling.mobi</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  Đọc ngay
+                </button>
+              </div><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">MOBI</span>
+                    <span style="font-size:11px; font-family:monospace; color:var(--muted);">1.1 MB</span>
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">Harry Potter va Ten tu nhan ngu - J.K.Rowling.mobi</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  Đọc ngay
+                </button>
+              </div><div style="background-color: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="font-size:10px; font-family:monospace; font-weight:700; padding:2px 6px; background:var(--surface); border:1px solid var(--subtle-border); border-radius:4px;">MOBI</span>
+                    <span style="font-size:11px; font-family:monospace; color:var(--muted);">538.1 KB</span>
+                  </div>
+                  <div style="font-size:14px; font-weight:700; word-break:break-word;">ho-so-tam-ly-toi-pham-cuong-tuyet-an.mobi</div>
+                </div>
+                <button type="button" class="btn-gdrive-item-action eink-btn active" style="font-size:12px; flex-shrink:0;">
+                  Đọc ngay
+                </button>
+              </div></div>
         </div>
       </div>
     </div>
 
     <!-- TAB 3: CÀI IPHONE & TẢI FILE INDEX.HTML -->
-    <div id="lib-panel-pwa" class="hidden" style="flex:1; min-height:0; overflow-y:auto; padding:14px;">
+    <div id="lib-panel-pwa" class="" style="flex:1; min-height:0; overflow-y:auto; padding:14px;">
       <div style="max-width:640px; margin:0 auto; padding-bottom:32px;">
         <div class="section-box">
           <div style="font-size:15px; font-weight:700; margin-bottom:8px;">1. Lưu ứng dụng ra Màn hình chính iPhone</div>
@@ -1044,11 +1221,11 @@
         <div class="grid-2">
           <div>
             <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Tên sách</div>
-            <input id="paste-title" type="text" placeholder="Ví dụ: Ghi chép đọc sách" class="eink-input" />
+            <input id="paste-title" type="text" placeholder="Ví dụ: Ghi chép đọc sách" class="eink-input">
           </div>
           <div>
             <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Tác giả</div>
-            <input id="paste-author" type="text" placeholder="Tác giả (tùy chọn)" class="eink-input" />
+            <input id="paste-author" type="text" placeholder="Tác giả (tùy chọn)" class="eink-input">
           </div>
         </div>
         <div>
@@ -1057,7 +1234,7 @@
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:6px;">
           <button type="button" data-close="modal-paste" class="eink-btn">Hủy</button>
-          <button type="button" id="btn-save-paste" class="eink-btn active">Lưu & Đọc ngay</button>
+          <button type="button" id="btn-save-paste" class="eink-btn active">Lưu &amp; Đọc ngay</button>
         </div>
       </div>
     </div>
@@ -1069,7 +1246,7 @@
   <div id="modal-tts-options" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <strong style="font-size:15px; text-transform:uppercase;">Giọng đọc & Hẹn giờ tắt</strong>
+        <strong style="font-size:15px; text-transform:uppercase;">Giọng đọc &amp; Hẹn giờ tắt</strong>
         <button type="button" data-close="modal-tts-options" class="eink-btn">Đóng ✕</button>
       </div>
 
@@ -1077,7 +1254,7 @@
       <div style="margin-bottom:14px;">
         <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Chế độ bộ phát âm thanh</div>
         <div style="display:flex; flex-direction:column; gap:8px;">
-          <button type="button" data-tts-engine="ios" class="tts-engine-opt eink-btn" style="justify-content:space-between; text-align:left; padding:10px 12px; height:auto;">
+          <button type="button" data-tts-engine="ios" class="tts-engine-opt eink-btn active" style="justify-content:space-between; text-align:left; padding:10px 12px; height:auto;">
             <div>
               <div style="font-size:13px; font-weight:700;">Giọng iPhone có sẵn (Miễn phí)</div>
               <div style="font-size:11px; opacity:0.8; font-weight:400;">Dùng nút "🌙 Tắt MH" để nghe xuyên đêm không tốn phí</div>
@@ -1087,7 +1264,7 @@
           <button type="button" data-tts-engine="ai" class="tts-engine-opt eink-btn" style="justify-content:space-between; text-align:left; padding:10px 12px; height:auto;">
             <div>
               <div style="font-size:13px; font-weight:700;">Giọng AI Diễn cảm (Khóa màn hình)</div>
-              <div style="font-size:11px; opacity:0.8; font-weight:400;">Đọc nhấn nhá & chạy nền khi bấm nút nguồn</div>
+              <div style="font-size:11px; opacity:0.8; font-weight:400;">Đọc nhấn nhá &amp; chạy nền khi bấm nút nguồn</div>
             </div>
             <span style="font-size:11px; font-family:monospace;">MP3 Nền</span>
           </button>
@@ -1116,14 +1293,14 @@
           <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted);">Giọng đọc trên thiết bị</span>
           <button type="button" id="btn-refresh-voices" style="background:none; border:none; color:var(--fg); text-decoration:underline; font-size:12px; font-weight:600; cursor:pointer;">Tải lại giọng</button>
         </div>
-        <div id="tts-voices-list" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
+        <div id="tts-voices-list" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"><button type="button" class="eink-btn active" style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Linh</span><span style="font-family:monospace;">vi-VN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Linh</span><span style="font-family:monospace;">vi-VN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Anna</span><span style="font-family:monospace;">de-DE</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Kyoko</span><span style="font-family:monospace;">ja-JP</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Samantha</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Yuna</span><span style="font-family:monospace;">ko-KR</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Alice</span><span style="font-family:monospace;">it-IT</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Alva</span><span style="font-family:monospace;">sv-SE</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Amélie</span><span style="font-family:monospace;">fr-CA</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Amira</span><span style="font-family:monospace;">ms-MY</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Anna</span><span style="font-family:monospace;">de-DE</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Carmit</span><span style="font-family:monospace;">he-IL</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Damayanti</span><span style="font-family:monospace;">id-ID</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Daniel</span><span style="font-family:monospace;">en-GB</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Daria</span><span style="font-family:monospace;">bg-BG</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Ellen</span><span style="font-family:monospace;">nl-BE</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Ioana</span><span style="font-family:monospace;">ro-RO</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Joana</span><span style="font-family:monospace;">pt-PT</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Kanya</span><span style="font-family:monospace;">th-TH</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Karen</span><span style="font-family:monospace;">en-AU</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Kyoko</span><span style="font-family:monospace;">ja-JP</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Lana</span><span style="font-family:monospace;">hr-HR</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Laura</span><span style="font-family:monospace;">sk-SK</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Lekha</span><span style="font-family:monospace;">hi-IN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Lesya</span><span style="font-family:monospace;">uk-UA</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Luciana</span><span style="font-family:monospace;">pt-BR</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Majed</span><span style="font-family:monospace;">ar-001</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Tünde</span><span style="font-family:monospace;">hu-HU</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Meijia</span><span style="font-family:monospace;">zh-TW</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Melina</span><span style="font-family:monospace;">el-GR</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Milena</span><span style="font-family:monospace;">ru-RU</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Moira</span><span style="font-family:monospace;">en-IE</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Mónica</span><span style="font-family:monospace;">es-ES</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Montse</span><span style="font-family:monospace;">ca-ES</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Nora</span><span style="font-family:monospace;">nb-NO</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Paulina</span><span style="font-family:monospace;">es-MX</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Rishi</span><span style="font-family:monospace;">en-IN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Samantha</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Sara</span><span style="font-family:monospace;">da-DK</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Satu</span><span style="font-family:monospace;">fi-FI</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Sinji</span><span style="font-family:monospace;">yue-HK</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Tessa</span><span style="font-family:monospace;">en-ZA</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Thomas</span><span style="font-family:monospace;">fr-FR</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Tina</span><span style="font-family:monospace;">sl-SI</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Tingting</span><span style="font-family:monospace;">zh-CN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Xander</span><span style="font-family:monospace;">nl-NL</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Yelda</span><span style="font-family:monospace;">tr-TR</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Yuna</span><span style="font-family:monospace;">ko-KR</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Zosia</span><span style="font-family:monospace;">pl-PL</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Zuzana</span><span style="font-family:monospace;">cs-CZ</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Vani</span><span style="font-family:monospace;">ta-IN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Albert</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Soumya</span><span style="font-family:monospace;">kn-IN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Bad News</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Bahh</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Bells</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Boing</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Bubbles</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Cellos</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Wobble</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Fred</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Geeta</span><span style="font-family:monospace;">te-IN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Good News</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Jester</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Junior</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Kathy</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Organ</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Piya</span><span style="font-family:monospace;">bn-IN</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Superstar</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Ralph</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Trinoids</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Whisper</span><span style="font-family:monospace;">en-US</span></button><button type="button" class="eink-btn " style="width: 100%; justify-content: space-between; font-size: 12px;"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Zarvox</span><span style="font-family:monospace;">en-US</span></button></div>
       </div>
 
       <!-- Engine B: Neural AI Voice Config -->
       <div id="ai-voice-section" class="section-box hidden" style="margin-bottom:0;">
         <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Nền tảng giọng AI</div>
         <div class="grid-2" style="margin-bottom:10px;">
-          <button type="button" data-ai-provider="azure" class="ai-provider-btn eink-btn" style="font-size:12px;">Azure (500k miễn phí)</button>
+          <button type="button" data-ai-provider="azure" class="ai-provider-btn eink-btn active" style="font-size:12px;">Azure (500k miễn phí)</button>
           <button type="button" data-ai-provider="openai" class="ai-provider-btn eink-btn" style="font-size:12px;">OpenAI TTS</button>
         </div>
 
@@ -1138,11 +1315,11 @@
           <div class="grid-2">
             <div>
               <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Region</div>
-              <input id="input-azure-region" type="text" placeholder="southeastasia" class="eink-input" style="font-family:monospace;" />
+              <input id="input-azure-region" type="text" placeholder="southeastasia" class="eink-input" style="font-family:monospace;">
             </div>
             <div>
               <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Azure API Key</div>
-              <input id="input-azure-key" type="password" placeholder="Dán mã Key..." class="eink-input" style="font-family:monospace;" />
+              <input id="input-azure-key" type="password" placeholder="Dán mã Key..." class="eink-input" style="font-family:monospace;">
             </div>
           </div>
         </div>
@@ -1158,7 +1335,7 @@
           </div>
           <div>
             <div style="font-size:12px; font-weight:700; margin-bottom:4px;">OpenAI API Key</div>
-            <input id="input-openai-key" type="password" placeholder="sk-..." class="eink-input" style="font-family:monospace;" />
+            <input id="input-openai-key" type="password" placeholder="sk-..." class="eink-input" style="font-family:monospace;">
           </div>
         </div>
 
@@ -4302,5 +4479,5 @@
       else bootApp();
     })();
   </script>
-</body>
-</html>
+
+</body></html>
